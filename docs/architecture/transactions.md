@@ -2,7 +2,7 @@
 
 What `transaction(fn)` and `accounts.lock` promise, and how each database keeps the promise.
 The interface is `src/store/Store.ts`; the rules are enforced by `src/infra/guarded.ts`; the mechanics sit in `src/infra/sqlite/` and `src/infra/postgres/`.
-The spike that found these rules is ADR 0006.
+The spike that found these rules, and what they cost, is [ADR 0006](../adr/0006-records-and-bytes-sit-behind-two-async-interfaces.md).
 
 ## The rules, on every database
 
@@ -30,15 +30,13 @@ Who takes what:
 
 better-sqlite3 is synchronous on one connection, and Drizzle refuses an async transaction on it.
 So the SQLite Store runs every call, a whole `transaction(fn)` included, through one async lock (`lock.ts`); the Store's own `accounts.lock` is a no-op because the one lock already holds every Account.
-The cost measured in the spike was about 3.5% on trivial reads.
 
 - `transaction(fn)` opens with `BEGIN IMMEDIATE`, so a database busy in another process (the CLI) waits at `BEGIN` for up to `busy_timeout` (5 s) instead of failing mid-transaction.
 - `serverBackup.read` opens a deferred `BEGIN`: it takes no write lock, and under WAL other connections' writers go on while its snapshot sees none of their commits.
   `serverBackup.write` is `BEGIN IMMEDIATE` again.
 - The file runs with WAL, foreign keys on and `busy_timeout`; see `client.ts`.
 - The instance lock is an exclusive transaction held open on `yournotes.lock` beside the database (`instanceLock.ts`), so a second server on the same `DATA_DIR` is refused at startup, and `restore` and `migrate` take it too, so they refuse while a server runs.
-  The kernel drops it with its process, so a crashed server never blocks the next start.
-  A pid in a file could not do that: a container's server is pid 1 on every start, and the CLI runs in a container of its own.
+  The kernel drops it with its process, so a crashed server never blocks the next start; a pid file could not tell, as the server is pid 1 in every container.
 
 ## PostgreSQL
 
@@ -47,9 +45,8 @@ Transactions are isolated by the database, so there is no lock around calls; the
 - `accounts.lock(id, 'write')` is `SELECT ... FOR NO KEY UPDATE` on the Account row, `'read'` is `FOR SHARE`.
   `NO KEY UPDATE` rather than `UPDATE` because a row that references the Account (a sign-in, an upload) takes `KEY SHARE` for its foreign key and need not wait for a push.
 - `serverBackup.read` runs `REPEATABLE READ`, `READ ONLY`: one snapshot the server's writes neither change nor wait for.
-- Two advisory locks, keyed `"YouN"` plus a number: the instance lock, taken with `pg_try_advisory_lock` on a connection the server keeps open for its life, so a second server is refused at startup, and `restore` and `migrate` take it too, so they refuse while a server runs; and the migrations lock around `migrate`.
-- PGlite, which the API tests run on, executes one transaction at a time, so it cannot show a race between two pushes.
-  `src/test/concurrency.test.ts` runs those only against a real PostgreSQL (`PG_TEST_URL`).
+- Two advisory locks (`client.ts`): the instance lock, held on a connection the server keeps open for its life, so a second server is refused at startup, and `restore` and `migrate` take it too, so they refuse while a server runs; and the migrations lock around `migrate`.
+- PGlite, which the API tests run on, executes one transaction at a time, so it cannot show a race between two pushes; [Testing](testing.md#real-servers) runs those on a real PostgreSQL.
 
 Lock conflicts between two transactions on one Account:
 
@@ -57,3 +54,14 @@ Lock conflicts between two transactions on one Account:
 |---|---|---|---|
 | `write` | waits | waits | proceeds |
 | `read` | waits | proceeds | proceeds |
+
+## The Server Backup
+
+`backup <dir>` writes a directory: one JSON Lines file per kind of record, the blobs, and `manifest.json`, which holds the format version, the server version and a count per kind (`src/modules/backup/format.ts`).
+The manifest is written last, so a directory without one is an unfinished backup, and `restore` refuses it, a format version it does not read, and any count or blob size that does not match.
+The directory and its files are private to their owner, since they hold password hashes and Share Link tokens.
+
+Every record comes from one snapshot through `serverBackup.read`, which the server's writers neither change nor wait for; each database's section above says how.
+Bytes are copied only after the snapshot ends, since no byte I/O happens inside a transaction.
+`restore` and `migrate` fill only an empty Store and Blob Store: bytes first, then every record in one `serverBackup.write`.
+On failure they delete the bytes they wrote, so a retry finds the target empty.

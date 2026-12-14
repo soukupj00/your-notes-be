@@ -1,0 +1,22 @@
+/* The theme caps the hero image at a 320px square, which shrinks a phone screenshot to a stamp.
+   Below 960px the image sits above the title on negative margins, so it keeps the theme's caps there. */
+.VPHero .image-container .image-src {
+  max-width: none;
+  max-height: 192px;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+  box-shadow: var(--vp-shadow-3);
+}
+
+@media (min-width: 640px) {
+  .VPHero .image-container .image-src {
+    max-height: 256px;
+  }
+}
+
+@media (min-width: 960px) {
+  .VPHero .image-container .image-src {
+    max-height: 480px;
+    border-radius: 20px;
+  }
+}

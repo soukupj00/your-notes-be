@@ -16,21 +16,24 @@ The decision behind the shape is ADR 0002 and the frontend's sync evaluation; th
 
 `POST /api/changes` carries one batch: up to `MAX_BATCH` rows across `notes`, `tags`, `noteTags` and `tombstones`.
 The service runs the whole batch in one transaction and takes the Account's write lock before its first read, so two pushes to one Account run one after the other and never share a Sequence.
-Each row gets one outcome, in input order; every accepted write takes the next Sequence.
+Each row gets one outcome, and the outcomes come grouped by kind (notes, tags, noteTags, then tombstones), each group in the order of its input array.
+An outcome's `kind` is `note`, `tag` or `noteTag`; a Tombstone's outcome carries the kind of what it deletes.
+Every accepted write takes the next Sequence.
 After the commit, every other open stream of the Account gets a hint with the new Sequence.
 
 | Device sends | Server has | Outcome |
 |---|---|---|
-| a row without `rev` | nothing | `accepted`, rev 1 |
-| a row without `rev` | the row | `conflict`, with the server's row |
-| a row, `rev` equal | the row | `accepted`, rev + 1 |
-| a row, `rev` lower or higher | the row | `conflict`, with the server's row |
-| any row | a Tombstone for it | `gone` |
+| a Note or Tag without `rev` | nothing | `accepted`, rev 1 |
+| a Note or Tag without `rev` | the row | `conflict`, with the server's row |
+| a Note or Tag, `rev` equal | the row | `accepted`, rev + 1 |
+| a Note or Tag, `rev` lower or higher | the row | `conflict`, with the server's row |
+| a Note or Tag | a Tombstone for it | `gone` |
 | a NoteTag | its Note or Tag missing or tombstoned | `gone` |
-| a NoteTag, any `rev` | anything else | `accepted`; a link has nothing to conflict over |
+| a NoteTag, any `rev` | anything else, its own Tombstone included | `accepted`, and the link's Tombstone removed; a link has nothing to conflict over |
 | a Tombstone, `rev` equal | the row | `accepted`: row deleted, Tombstone written |
-| a Tombstone, `rev` stale or absent | the Note or Tag | `conflict`, nothing written; the purge would discard a newer edit |
+| a Tombstone, `rev` stale or absent | the Note or Tag | `conflict` of kind `note` or `tag`, with the server's row, nothing written; the purge would discard a newer edit |
 | a Tombstone | a Tombstone already | `accepted`, nothing written; another Device sent it first |
+| a Tombstone | nothing | `accepted`, Tombstone written |
 | a NoteTag Tombstone | the link | `accepted` without a `rev` check |
 
 A row without `rev` that the server already has is a conflict because the Device never pushed it, so the server's row is older or someone else's.
@@ -47,7 +50,7 @@ Trashing is an ordinary edit of `state` and writes none.
 Three rules keep the table small and the feed honest:
 
 - Purging a Note or Tag removes its links but writes no NoteTag Tombstones; Devices drop the links of a purged row themselves.
-- Re-linking a Note and Tag removes the link's old Tombstone, so the feed never says both.
+- Re-linking a Note and Tag removes the link's old Tombstone, so the feed never says both (the NoteTag row in the push table).
 - The daily sweep (`modules/housekeeping`) removes Tombstones older than `TOMBSTONE_DAYS` (90) and raises the Account's `prunedSeq` to the highest one removed.
 
 ## The feed
@@ -67,8 +70,10 @@ A cursor is refused with `410 Gone`, and the Device resyncs from 0, when:
 ## Live Updates
 
 `GET /api/changes/stream` is a Server-Sent Events stream, one per Device; a new stream for the same Device ends the old one.
-Each event is `id: <seq>` with no payload: the Device answers a hint with the same feed request it would poll with.
-A reconnecting browser sends `Last-Event-ID`; if the Account's Sequence is past it, the server sends the current Sequence at once.
+Each event is `id: <seq>`, `event: change` and an empty `data:` line: the Device answers a hint with the same feed request it would poll with.
+A named event never fires `EventSource.onmessage`, so a client listens for `change`.
+A `: ping` comment goes out every 25 seconds while the stream is open.
+A new stream gets the current Sequence at once, the first connect included, unless its `Last-Event-ID` is at or above it.
 The pushing Device gets no hint for its own push, and hints go out after the commit, so a Device that pulls on a hint finds the rows.
 Streams live in the process (`LiveUpdates`), which is why the server runs as one instance (ADR 0006).
 
@@ -80,7 +85,7 @@ sequenceDiagram
     P->>S: POST /api/changes (note X, rev 4)
     S->>S: lock Account, decide, write rev 5 at seq 41, commit
     S-->>P: accepted, rev 5, seq 41
-    S-->>L: SSE id: 41
+    S-->>L: SSE change, id: 41
     L->>S: GET /api/changes?since=40
     S-->>L: note X at rev 5, seq 41, resume=41
 ```

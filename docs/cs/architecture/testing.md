@@ -21,17 +21,16 @@ Testovací databáze a testovací bucket S3 jsou v `src/infra/postgres/testing.t
   Kontraktové sady procházejí všechny Store samy, takže běží jen v `sqlite`.
 - Pod `pglite` vrací `testStore()` jediný PGlite daného souboru, jednou zmigrovaný a při každém volání vyprázdněný; jeho `close` nechá databázi otevřenou pro další test.
   Past: druhé volání `testStore()` v jednom testu vyprázdní první Store, takže test, který potřebuje dva Store, si vezme jinou databázi, jako to dělá `otherStore()` v `serverBackup.test.ts`.
-- `pglite.setup.ts` nastartuje tento PGlite před prvním testem souboru, takže start nezatíží timeout žádného testu; `eachStore()` a `serverBackup.test.ts` startují své PGlite stejně.
+- Každý soubor, který používá PGlite, ho nastartuje v `beforeAll`, takže start nezatíží timeout žádného testu; u API testů a testů služeb to dělá `pglite.setup.ts`.
 
 ## Skutečné servery
 
 - `PG_TEST_URL` určuje server PostgreSQL, na kterém smějí testy vytvářet databáze; vytvářejí si vlastní pod náhodnými názvy a po skončení je smažou.
   Přidává PostgreSQL do kontraktů Store a zálohy serveru a do testů CLI a spouští `concurrency.test.ts`.
 - `S3_TEST_ENDPOINT` přidává S3 do kontraktu BlobStore a do `serverBackup.test.ts`, spolu s `S3_TEST_ACCESS_KEY_ID`, `S3_TEST_SECRET_ACCESS_KEY` a `S3_TEST_BUCKET` (výchozí `yournotes-test`, vytvoří se, pokud chybí).
-  Každé úložiště blobů na S3 dostane náhodný prefix klíčů a soubor smaže, co zapsal, takže testy ani běhy nikdy nekolidují.
+  Každé testované úložiště blobů na S3 má vlastní prefix klíčů, takže testy ani běhy nikdy nekolidují.
 - CI spouští PostgreSQL a SeaweedFS jako služby testovacího jobu a nasměruje na ně proměnné; bez nich `pnpm test` tyto testy přeskočí a spustí zbytek.
-- PGlite provádí vždy jen jednu transakci, takže souběhy mezi požadavky se ukážou jen na skutečném PostgreSQL.
-  `concurrency.test.ts` volá služby přímo; kde musí odeslání změn (push) čekat za stránkou proudu změn (change feed), opakovaně se dotazuje, dokud PostgreSQL nehlásí, že čeká na zámek (`lockWaiters`), a nikdy nečeká pevně danou dobu.
+- PGlite provádí vždy jen jednu transakci, takže souběhy mezi požadavky se ukážou jen na skutečném PostgreSQL, v `concurrency.test.ts`.
 
 ## Kontrakty napříč Store
 

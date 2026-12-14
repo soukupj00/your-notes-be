@@ -2,6 +2,7 @@ import type { Theme } from 'vitepress';
 import { inBrowser, withBase } from 'vitepress';
 import DefaultTheme from 'vitepress/theme';
 import { languageKey } from '../czech';
+import './custom.css';
 
 export default {
   extends: DefaultTheme,

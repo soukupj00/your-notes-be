@@ -94,7 +94,7 @@ describe('backup and restore', () => {
       await expect(failing).rejects.toThrow(
         new RegExp(`^Cannot write the backup to ${backups}/2026-10-01: permission denied.*chown`)
       );
-      await expect(failing).rejects.toThrow(/sudo chown 1000:1000 backups.*setup\.md, section 8/);
+      await expect(failing).rejects.toThrow(/sudo chown 1000:1000 backups.*look-after\.md/);
     }
   );
 

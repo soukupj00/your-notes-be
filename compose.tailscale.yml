@@ -1,0 +1,15 @@
+# Tailscale: lets Caddy fetch the *.ts.net certificate from tailscaled on this machine.
+# Turned on by `COMPOSE_FILE=compose.yml:compose.tailscale.yml` in `.env` (docs/setup.md, 3a).
+
+services:
+  caddy:
+    volumes:
+      # The folder, not the socket file: tailscaled makes a new socket each time it restarts,
+      # and a mounted file would keep pointing at the old one.
+      - type: bind
+        source: /var/run/tailscale
+        target: /var/run/tailscale
+        read_only: true
+        bind:
+          # Fail with "path does not exist" when Tailscale is missing, instead of making an empty folder.
+          create_host_path: false

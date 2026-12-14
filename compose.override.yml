@@ -1,6 +1,7 @@
 # Developers only: build the server image from this checkout instead of pulling it.
-# Compose merges this file into compose.yml automatically when it sits next to it;
-# the setup guide downloads compose.yml alone, so people running YourNotes never see it.
+# Compose merges this file into compose.yml automatically when it sits next to it and
+# COMPOSE_FILE is unset; the setup guide never downloads it, so people running YourNotes never see it.
+# With COMPOSE_FILE in `.env`, list this file there too.
 #
 #   docker compose --profile local build
 

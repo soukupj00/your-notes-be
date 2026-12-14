@@ -12,7 +12,7 @@ const repo = 'https://github.com/soukupj00/your-notes-be';
 const base = '/your-notes-be/';
 
 // VitePress's own slugify without the "_" it puts before a leading digit, so a numbered heading
-// keeps the anchor GitHub gives it and setup.md#8-back-up-and-restore works in both places.
+// keeps the anchor GitHub gives it and setup.md#4-start-it works in both places.
 const slugify = (text: string) =>
   text
     .normalize('NFKD')
@@ -26,7 +26,10 @@ const forDevelopers = [
   {
     text: 'For developers',
     link: '/developers/',
-    items: [{ text: 'The API', link: '/developers/api' }],
+    items: [
+      { text: 'The API', link: '/developers/api' },
+      { text: 'Local setup', link: '/developers/local-setup' },
+    ],
   },
   {
     text: 'Architecture',
@@ -38,6 +41,7 @@ const forDevelopers = [
       { text: 'Transactions and locks', link: '/architecture/transactions' },
       { text: 'Blobs', link: '/architecture/blobs' },
       { text: 'HTTP', link: '/architecture/http' },
+      { text: 'Auth and security', link: '/architecture/auth-and-security' },
       { text: 'Testing', link: '/architecture/testing' },
     ],
   },
@@ -81,7 +85,10 @@ const forDevelopersCzech = [
   {
     text: 'Pro vývojáře',
     link: '/cs/developers/',
-    items: [{ text: 'API', link: '/cs/developers/api' }],
+    items: [
+      { text: 'API', link: '/cs/developers/api' },
+      { text: 'Lokální nastavení', link: '/cs/developers/local-setup' },
+    ],
   },
   {
     text: 'Architektura',
@@ -93,6 +100,7 @@ const forDevelopersCzech = [
       { text: 'Transakce a zámky', link: '/cs/architecture/transactions' },
       { text: 'Bloby', link: '/cs/architecture/blobs' },
       { text: 'HTTP', link: '/cs/architecture/http' },
+      { text: 'Přihlášení a zabezpečení', link: '/cs/architecture/auth-and-security' },
       { text: 'Testování', link: '/cs/architecture/testing' },
     ],
   },
@@ -167,8 +175,13 @@ const config = withMermaid(
           ...czechThemeConfig,
           nav: [
             { text: 'Úvod', link: '/cs/' },
-            { text: 'Jak to funguje', link: '/cs/how-it-works' },
-            { text: 'Nastavení', link: '/cs/setup', activeMatch: '^/cs/setup' },
+            { text: 'Rychlý start', link: '/cs/quick-start' },
+            {
+              text: 'Nastavení',
+              link: '/cs/setup',
+              activeMatch: '^/cs/(setup|trust-the-certificate|look-after|who-can-see-what)',
+            },
+            { text: 'Aplikace', link: 'https://soukupj00.github.io/your-notes-fe/cs/' },
             {
               text: 'Pro vývojáře',
               link: '/cs/developers/',
@@ -184,8 +197,11 @@ const config = withMermaid(
               {
                 text: 'Pro všechny',
                 items: [
-                  { text: 'Jak to funguje', link: '/cs/how-it-works' },
+                  { text: 'Rychlý start', link: '/cs/quick-start' },
                   { text: 'Nastavení serveru doma', link: '/cs/setup' },
+                  { text: 'Důvěra v certifikát', link: '/cs/trust-the-certificate' },
+                  { text: 'Péče o server', link: '/cs/look-after' },
+                  { text: 'Kdo co vidí', link: '/cs/who-can-see-what' },
                   { text: 'PostgreSQL nebo S3 bucket', link: '/cs/setup-backends' },
                 ],
               },
@@ -198,8 +214,13 @@ const config = withMermaid(
     themeConfig: {
       nav: [
         { text: 'Home', link: '/' },
-        { text: 'How it works', link: '/how-it-works' },
-        { text: 'Set it up', link: '/setup', activeMatch: '^/setup' },
+        { text: 'Quick start', link: '/quick-start' },
+        {
+          text: 'Set it up',
+          link: '/setup',
+          activeMatch: '^/(setup|trust-the-certificate|look-after|who-can-see-what)',
+        },
+        { text: 'The app', link: 'https://soukupj00.github.io/your-notes-fe/' },
         {
           text: 'For developers',
           link: '/developers/',
@@ -215,8 +236,11 @@ const config = withMermaid(
           {
             text: 'For everyone',
             items: [
-              { text: 'How it works', link: '/how-it-works' },
+              { text: 'Quick start', link: '/quick-start' },
               { text: 'Set it up at home', link: '/setup' },
+              { text: 'Trust the certificate', link: '/trust-the-certificate' },
+              { text: 'Look after your server', link: '/look-after' },
+              { text: 'Who can see what', link: '/who-can-see-what' },
               { text: 'PostgreSQL or an S3 bucket', link: '/setup-backends' },
             ],
           },

@@ -25,7 +25,7 @@ const REQUEST_ID = /^[A-Za-z0-9._-]{1,128}$/;
 // Must follow `shareLink` in the contract; unanchored, so a doubled slash is masked too.
 const SHARE_TOKEN = /(\/share\/|\/api\/public\/shares\/)[^/?#]+/;
 
-/** Masks the Share Link token in the request line: setup.md asks people to paste their logs. */
+/** Masks the Share Link token in the request line: a log shared when asking for help must not open the Note. */
 export const LOG_SERIALIZERS = {
   req: (request: FastifyRequest) => ({
     method: request.method,

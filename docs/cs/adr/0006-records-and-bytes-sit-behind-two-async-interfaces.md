@@ -19,7 +19,7 @@ Pravidla zjištěná spikem 2026-09-30, která dodržuje každá implementace:
 - Volání vnějšího Store uvnitř `transaction(fn)` by pod SQLite čekalo na vlastní zámek, proto místo zablokování vyhodí chybu.
 - Žádné bajtové ani síťové I/O uvnitř transakce: pod SQLite by se po celou dobu držel zámek pro všechny požadavky.
 - PostgreSQL izoluje transakce, ale ne pořadové číslo (Sequence), takže push zamyká řádek svého účtu a dva pushe nemohou rozdat stejné pořadové číslo.
-  Doplněno 2026-10-01: push bere `FOR NO KEY UPDATE`, takže vkládání, která na účet jen odkazují (přihlášení, nahrávání), nečeká, a stránka proudu změn (change feed) bere `FOR SHARE`, takže nikdy nevrátí řádek nad pořadovým číslem, které hlásí.
+  Doplněno 2026-10-01: push bere `FOR NO KEY UPDATE`, takže vkládání, která na účet jen odkazují (přihlášení, nahrávání), nečekají, a stránka proudu změn (change feed) bere `FOR SHARE`, takže nikdy nevrátí řádek nad pořadovým číslem, které hlásí.
   Testuje se to proti skutečnému PostgreSQL, protože PGlite spouští jen jednu transakci naráz a souběh ukázat nedokáže.
 - Časová razítka zůstávají v obou databázích textem ISO 8601, protože je kód porovnává jako řetězce.
 - Store převádí porušení unikátních klíčů své databáze na vlastní chyby serveru.
@@ -49,3 +49,9 @@ Zvažováno a zamítnuto:
 - Store v paměti: SQLite v paměti je už rychlé a je to skutečná databáze.
 - Obecný `Repository<T>`: agregáty toho mají společného málo víc než název.
 - Ponechat Drizzle jako jediný šev: jeho synchronní API a SQL jen pro SQLite prosakují ke každému volajícímu, takže druhá databáze by se dotkla každého souboru.
+
+Doplněno 2026-12-08, aby záznam odpovídal kódu:
+
+- Vedle doménových skupin má Store také `serverBackup` (čtení snapshotu a hromadný zápis zálohy serveru), `ping` (dotaz do databáze, o který se opírá `/health`) a `close`.
+- Kód pro první nastavení se v procesu nedrží: je to hašovaný řádek v tabulce kódů jako každý párovací kód, který se při každém startu smaže a vydá znovu, dokud vlastník neexistuje.
+- V procesu naopak žije, vedle signálů živých aktualizací, čítačů rate limitů a časovače úklidu, paměť úklidu na soubory viděné bez záznamu ([Bloby](../architecture/blobs.md#uklid)).
