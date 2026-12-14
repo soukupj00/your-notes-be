@@ -2,6 +2,7 @@
 
 ADR 0018 (frontend) rozhodlo, že server servíruje PWA z jednoho originu; tento repozitář musí dostat sestavenou aplikaci do svého image, aniž by vlastnil frontendový toolchain.
 Rozhodnuto 2026-09-28: Dockerfile uvádí publikovaný image frontendu (ADR 0006, frontend) jako fázi buildu, připnutý tagem v build argumentu, a kopíruje z něj statické soubory do image serveru; zvýšením tohoto tagu backendový release určuje, který frontend dodává.
+Doplněno 2026-12-08: tag nastavuje pipeline na GitHubu, ne ruční úprava: tag backendového releasu se sestavuje na image frontendu se stejným tagem a selže, pokud ještě není publikovaný, takže se frontend taguje jako první; buildy z main berou `latest` frontendu, stejně jako to pro oba druhy buildů dál dělá soukromá pipeline na GitLabu.
 Git submodul, který by zde sestavoval frontend, i předávání CI artefaktů mezi dvěma projekty v GitLabu byly zamítnuty jako druhý toolchain a křehká závislost mezi projekty kvůli práci, kterou už dělá frontendová pipeline.
 Stack tvoří dva kontejnery, server a Caddy: Caddy ukončuje TLS a jako reverse proxy předává požadavky Fastify, které statické soubory servíruje samo přes `@fastify/static`, takže nginx ve frontendovém image slouží jen jako zdroj při buildu a nikdy neběží.
 Režim TLS s vlastní doménou používá ACME HTTP-01 místo DNS-01, které uváděla frontendová dokumentace, protože DNS-01 vyžaduje Caddy znovu sestavený s pluginem poskytovatele DNS, a to je přesně krok, který po neprogramátorovi nelze chtít; DNS-01 je zdokumentované jako možné, ne jako podporované.
