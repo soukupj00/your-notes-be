@@ -1,4 +1,5 @@
-# The built PWA comes from the frontend's published image, pinned by tag (ADR 0004).
+# The built PWA comes from the frontend's published image. GitHub CI passes the frontend of
+# the release's own tag, or latest on main (ADR 0004); this default serves local builds.
 ARG FE_IMAGE=ghcr.io/soukupj00/your-notes-fe:latest
 FROM ${FE_IMAGE} AS pwa
 

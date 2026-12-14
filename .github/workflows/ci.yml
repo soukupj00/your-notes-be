@@ -18,7 +18,7 @@ env:
   IMAGE: ghcr.io/${{ github.repository }}
   # The frontend's published image, which supplies the PWA. Its package must let this
   # repository read it (the package's settings, "Manage Actions access"), or be public.
-  FE_IMAGE: ghcr.io/${{ github.repository_owner }}/your-notes-fe:latest
+  FE_REPO: ghcr.io/${{ github.repository_owner }}/your-notes-fe
 
 jobs:
   quality:
@@ -91,30 +91,91 @@ jobs:
         run: for _ in $(seq 1 60); do nc -z localhost 8333 && exit 0; sleep 1; done; exit 1
       - run: pnpm test
 
-  # Builds the image on the frontend's, runs it and asks it for /health, and only then
-  # publishes: `latest` from main, the git tag from a tag.
+  # Builds the image FROM the frontend's natively on each architecture, runs it and asks it
+  # for /health. Each one is pushed by digest only; `publish` tags them once both pass.
   image:
     if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     needs: [quality, secrets, test-unit]
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
       - name: Log in to ghcr.io
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-      - run: docker build --build-arg "FE_IMAGE=$FE_IMAGE" -t "$IMAGE:${{ github.sha }}" .
-      - name: Smoke test
+      # A release ships the frontend of the same version (ADR 0004), so the frontend is tagged first.
+      - name: Pick the frontend image
         run: |
-          docker run -d --name yournotes -p 3000:3000 "$IMAGE:${{ github.sha }}"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then fe="$FE_REPO:$GITHUB_REF_NAME"; else fe="$FE_REPO:latest"; fi
+          if ! docker buildx imagetools inspect "$fe" > /dev/null; then
+            echo "::error::Cannot read $fe. Tag the frontend $GITHUB_REF_NAME first and let its pipeline publish it, or give this repository access to its package."
+            exit 1
+          fi
+          echo "FE_IMAGE=$fe" >> "$GITHUB_ENV"
+      - name: Build and push by digest
+        id: build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          platforms: linux/${{ matrix.arch }}
+          build-args: FE_IMAGE=${{ env.FE_IMAGE }}
+          outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true
+          cache-from: type=gha,scope=image-${{ matrix.arch }}
+          cache-to: type=gha,scope=image-${{ matrix.arch }},mode=max
+      - name: Smoke test
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          docker run -d --name yournotes -p 3000:3000 "$IMAGE@$DIGEST"
           for _ in $(seq 1 30); do curl -fs http://localhost:3000/health && exit 0; sleep 1; done
           docker logs yournotes; exit 1
+      # A matrix job cannot hand each leg's output on, so the digest travels as an empty file.
+      - name: Record the digest
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: mkdir -p digests && touch "digests/${DIGEST#sha256:}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: digest-${{ matrix.arch }}
+          path: digests/*
+          if-no-files-found: error
+          retention-days: 1
+
+  # Joins the tested images into one multi-arch image and tags it with the commit,
+  # and with `latest` from main or the git tag from a tag.
+  publish:
+    needs: image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: digest-*
+          path: digests
+          merge-multiple: true
+      - uses: docker/setup-buildx-action@v4
+      - name: Log in to ghcr.io
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
       - name: Publish
+        working-directory: digests
         run: |
-          if [ "${{ github.ref_type }}" = "tag" ]; then tag="${{ github.ref_name }}"; else tag=latest; fi
-          docker tag "$IMAGE:${{ github.sha }}" "$IMAGE:$tag"
-          docker push "$IMAGE:${{ github.sha }}"
-          docker push "$IMAGE:$tag"
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then tag="$GITHUB_REF_NAME"; else tag=latest; fi
+          sources=()
+          for digest in *; do sources+=("$IMAGE@sha256:$digest"); done
+          docker buildx imagetools create -t "$IMAGE:$GITHUB_SHA" -t "$IMAGE:$tag" "${sources[@]}"
+          docker buildx imagetools inspect "$IMAGE:$tag"
