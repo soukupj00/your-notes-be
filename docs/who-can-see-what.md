@@ -9,11 +9,11 @@ That depends on the way you chose in [the setup guide](setup.md#3-choose-how-you
 
 | How you set it up | Who can reach the server |
 |---|---|
-| 3a. Tailscale | Devices signed in to your Tailscale account, and anyone you share the machine with in Tailscale |
+| 3a. Tailscale | Devices signed in to your Tailscale account, and anyone you share the machine `yournotes` with in Tailscale |
 | 3b. Your own domain | Anyone on the internet |
 | 3c. Only at home | Anyone on your home network |
 
-With Tailscale, the machine also answers on your home network, so someone there who knows how could reach the server as well.
+With Tailscale, the server answers only through Tailscale, not on your home network.
 
 Reaching the server is not the same as reading your Notes: everyone still needs an account, or a Share Link.
 

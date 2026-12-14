@@ -19,14 +19,16 @@ Jste vlastník: máte první účet a jako jediný můžete zvát další lidi.
 
 ## 2. Než začnete
 
+Pokud chcete server provozovat na Macu, postupujte místo toho podle stránky [Nastavení na Macu](setup-mac.md); u kroků, které jsou stejné, vás pošle zpět sem.
+
 Budete potřebovat:
 
 - Počítač, který zůstává zapnutý: Raspberry Pi, starý notebook, domácí server nebo NAS (úložiště pro domácí síť).
   Potřebuje 64bitový systém Linux.
   Na Raspberry Pi je to 64bitový Raspberry Pi OS.
-- Volné porty 80 a 443 na tomto počítači.
+- Volné porty 80 a 443 na tomto počítači, pokud v části 3 nezvolíte Tailscale.
   Jsou to dvě brány, kterými k počítači vede zabezpečená webová adresa.
-  Některé NAS je používají pro vlastní stránku správy; takový NAS v tomto stavu YourNotes spustit nemůže.
+  Některé NAS je používají pro vlastní stránku správy; na takovém NAS zvolte Tailscale.
 - Na tomto počítači Docker.
   Docker spouští server v uzavřené krabičce, takže se nic jiného v počítači nezmění.
 - 20 až 30 minut.
@@ -82,39 +84,34 @@ Pokud si nejste jistí, zvolte Tailscale.
 ### 3a. Tailscale (doporučeno)
 
 Tailscale je bezplatná soukromá síť mezi vašimi vlastními zařízeními.
-Dá počítači jméno jako `homebox.tail1234.ts.net` se skutečným certifikátem, funguje i mimo domov a nevyžaduje žádné změny v routeru.
+Dá YourNotes jméno jako `yournotes.tail1234.ts.net` se skutečným certifikátem, funguje i mimo domov a nevyžaduje žádné změny v routeru.
+Tailscale běží ve vlastní uzavřené krabičce vedle serveru, takže ho na počítač neinstalujete.
 
-1. Nainstalujte Tailscale na počítač a přihlaste ho:
-
-   ```bash
-   curl -fsSL https://tailscale.com/install.sh | sh
-   sudo tailscale up
-   ```
-
-   Druhý příkaz vypíše odkaz.
-   Otevřete ho v prohlížeči na libovolném počítači nebo telefonu a přihlaste se, nebo si účet Tailscale vytvořte.
-2. Nainstalujte Tailscale na každý telefon a notebook, na kterém budete YourNotes používat: <https://tailscale.com/download>.
-   Všude se přihlaste stejným účtem.
+1. Nainstalujte Tailscale na každý telefon a notebook, na kterém budete YourNotes používat: <https://tailscale.com/download>.
+   Na prvním z nich se přihlaste, nebo si účet Tailscale vytvořte; všude se přihlaste stejným účtem.
    Na telefonu otevřete aplikaci Tailscale a zapněte ji; měla by ukazovat „Connected“.
    Nechte ji zapnutou vždy, když chcete, aby se poznámky synchronizovaly.
-3. Otevřete stránku DNS v administraci Tailscale: <https://login.tailscale.com/admin/dns>.
+   Počítač se serverem ho potřebuje, jen pokud na něm YourNotes také sami používáte, protože server odpovídá jen přes Tailscale.
+2. Otevřete stránku DNS v administraci Tailscale: <https://login.tailscale.com/admin/dns>.
    Zapněte **MagicDNS**, které každému z vašich počítačů dá místo čísla jméno.
    Potom zapněte **HTTPS Certificates**.
-   Tailscale upozorní, že se jméno počítače zapíše do veřejného seznamu certifikátů.
+   Tailscale upozorní, že se jméno serveru zapíše do veřejného seznamu certifikátů.
    To platí pro každý certifikát: jméno se stane veřejným, ale počítač se tím z internetu dostupným nestane.
-   Pokud jméno prozrazuje něco soukromého, nejdřív počítač přejmenujte na stránce Machines.
-4. Otevřete stránku Machines: <https://login.tailscale.com/admin/machines>.
-   Klikněte na svůj počítač; jeho celé jméno končí na `.ts.net`, například `homebox.tail1234.ts.net`.
+3. Na stejné stránce DNS najděte **název svého tailnetu**, například `tail1234.ts.net`.
+   Adresa vašeho serveru bude `yournotes.` a za tím tento název: `yournotes.tail1234.ts.net`.
 
-Vaše nastavení, se jménem vašeho počítače místo toho z příkladu:
+Vaše nastavení, s názvem vašeho tailnetu místo toho z příkladu:
 
 ```bash
-YOURNOTES_HOST=homebox.tail1234.ts.net
+YOURNOTES_HOST=yournotes.tail1234.ts.net
 YOURNOTES_TLS=auto
 COMPOSE_FILE=compose.yml:compose.tailscale.yml
 ```
 
-Poslední řádek přidá `compose.tailscale.yml`, díky kterému si server může vyzvednout certifikát od Tailscale.
+Řádek `COMPOSE_FILE` přidá `compose.tailscale.yml`, který vedle serveru spustí Tailscale.
+Do Tailscale server přihlásíte jednou, hned po jeho prvním spuštění, v části 4.
+Pokud chcete serveru dát jiné jméno než `yournotes`, změňte v příkazu k přihlášení z části 4 `--hostname=yournotes`, například na `--hostname=notes`.
+Stejné jméno pak použijte i v `YOURNOTES_HOST`, například `notes.tail1234.ts.net`.
 
 ### 3b. Vlastní doména
 
@@ -203,14 +200,39 @@ docker compose up -d
 
 První spuštění stáhne server a Caddy, program, který stojí před ním a stará se o zabezpečenou adresu.
 Trvá to minutu nebo dvě.
-Po dokončení příkazu počkejte ještě pár sekund a pak si zobrazte nejnovější zprávy serveru:
+
+S Tailscale teď server jednou přihlaste do Tailscale:
+
+```bash
+docker compose exec tailscale tailscale up --hostname=yournotes
+```
+
+Příkaz vypíše „To authenticate, visit:“ a odkaz.
+Otevřete odkaz v prohlížeči na kterémkoli zařízení, například na notebooku, a přihlaste se stejným účtem Tailscale jako na telefonu.
+Příkaz čeká, jak dlouho je potřeba, a jakmile se přihlásíte, vypíše „Success.“.
+Pokud jste terminál zavřeli dřív, spusťte příkaz ještě jednou; vypíše odkaz znovu.
+Od této chvíle zůstává server přihlášený i po restartech a aktualizacích.
+
+Pak otevřete stránku Machines v administraci Tailscale, <https://login.tailscale.com/admin/machines>, kde je teď server uvedený:
+
+1. Zkontrolujte, že se jmenuje `yournotes`, tedy jako v příkazu k přihlášení, a že jeho celé jméno, které uvidíte po kliknutí na něj, je to z `YOURNOTES_HOST`.
+   Pokud se jmenuje `yournotes-1`, je tam pořád uvedený starší počítač jménem `yournotes`, například z dřívějšího pokusu.
+   Ten starý odeberte: otevřete nabídku na konci jeho řádku, zvolte „Remove“ a potvrďte.
+   Pak otevřete nabídku u `yournotes-1`, zvolte „Edit machine name“, zrušte zaškrtnutí „Auto-generate from OS hostname“, napište `yournotes` a uložte.
+   Spusťte `docker compose restart caddy`, aby si server hned vyžádal certifikát pro nové jméno.
+2. Otevřete nabídku na konci řádku serveru a zvolte „Disable Key Expiry“.
+   Jinak Tailscale server po 180 dnech odhlásí a vaše zařízení se k němu přestanou dostat.
+
+Pokud příkaz k přihlášení selže nebo server na stránce není, podívejte se do části [Když něco nefunguje](look-after.md#kdyz-neco-nefunguje).
+
+Pár sekund po dokončení `docker compose up -d` si zobrazte nejnovější zprávy serveru:
 
 ```bash
 docker compose logs --tail 40 yournotes
 ```
 
 Blízko konce uvidíte „No Owner yet“, odkaz a velký čtvercový QR kód.
-Odkaz vypadá jako `https://homebox.tail1234.ts.net/pair#…` s dlouhým kódem na konci.
+Odkaz vypadá jako `https://yournotes.tail1234.ts.net/pair#…` s dlouhým kódem na konci.
 Zkontrolujte, že je v něm adresa, kterou jste zvolili v části 3.
 Pokud je v něm `localhost` nebo něco jiného, není v `.env` správně nastavené `YOURNOTES_HOST`: opravte ho a znovu spusťte `docker compose up -d`.
 
@@ -298,7 +320,7 @@ Když některé ztratíte, klepněte tam vedle něj na „Odebrat“; odhlásí 
 1. Jako vlastník otevřete Nastavení, klepněte nahoře na svůj účet a v části „Členové“ klepněte na „Pozvat člena“.
    Zobrazí se QR kód.
 2. Druhý člověk se ujistí, že se jeho telefon dostane k serveru, stejně jako v [části 6](#6-pridani-dalsich-zarizeni).
-   S Tailscale to znamená, že mu počítač v Tailscale nasdílíte, nebo se přihlásí ke stejnému účtu Tailscale.
+   S Tailscale to znamená, že mu počítač `yournotes` v Tailscale nasdílíte, nebo se přihlásí ke stejnému účtu Tailscale.
 3. Naskenuje QR kód.
    Stránka nejdřív ukáže „Přidat toto zařízení“; klepne na „Přihlásit se“ a stránka se změní na „Připojit se“.
 4. Zvolí si vlastní uživatelské jméno a heslo a klepne na „Vytvořit můj účet“.
