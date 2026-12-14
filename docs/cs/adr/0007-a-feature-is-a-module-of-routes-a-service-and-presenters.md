@@ -16,3 +16,8 @@ Zvažováno a zamítnuto:
 - TypeScriptové dekorátory pro routy a injection (styl NestJS): potřebují zastaralé `experimentalDecorators` a `reflect-metadata` a nahrazují schémata Zod, která dnes typují každý handler; přijmout je znamená přijmout NestJS.
 - Kontejner pro dependency injection: jedna kompoziční funkce propojí všechny objekty, které server má.
 - Abstraktní bázové třídy pro služby nebo routy: nesdílely by žádné chování.
+
+Doplněno 2026-12-08, aby záznam odpovídal kódu:
+
+- `server.ts` už Store nesestavuje: `infra/open.ts` otevře Store a BlobStore, které určuje konfigurace, volá se z `main.ts` a z `cli.ts` a `buildServer()` je dostane a sestaví nad nimi služby.
+- Kromě hooků a handleru pro nenalezené cesty volají `sendProblem` samy i routy pro bloby, a to u předčasných odpovědí, které nesmějí číst tělo nahrávání, a při servírování bajtů ([HTTP](../architecture/http.md#odpovedi-mimo-obvyklou-cestu)).

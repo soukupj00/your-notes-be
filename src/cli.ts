@@ -61,7 +61,7 @@ export async function backup(config: Config, dir: string): Promise<Counts> {
     throw new Error(
       `Cannot write the backup to ${dir}: permission denied. Its folder must belong to the ` +
         'account YourNotes runs as; with Docker, run `sudo chown 1000:1000 backups` once ' +
-        '(docs/setup.md, section 8)'
+        '(docs/look-after.md, "Back up")'
     );
   } finally {
     await server.store.close();

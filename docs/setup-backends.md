@@ -1,6 +1,7 @@
 # YourNotes with PostgreSQL or an S3 bucket
 
 This page continues the [setup guide](setup.md), for the few homes that want the records or the Attachments somewhere other than the machine itself.
+The records are the accounts, Devices, Notes and labels; Attachments are the photos, recordings and files added to Notes.
 Most homes need none of it: by default YourNotes keeps everything on the machine.
 Run every command from inside the `yournotes` folder, as in the guide.
 
@@ -12,7 +13,7 @@ If the machine's disk is small, it can keep them in an S3 bucket instead: online
 Your Notes themselves stay on the machine, but the Attachments then live on the provider's computers, and the provider can read them.
 Most homes do not need this; skip it unless you do.
 
-Decide this when you first set up, or move a running server's Attachments into the bucket as section 3 shows.
+Decide this when you first set up, or move a running server's Attachments into the bucket as [section 3](#3-move-a-running-server-to-postgresql-or-s3) shows.
 Only changing the settings would leave the Attachments you already have out of reach.
 
 At your provider:
@@ -25,7 +26,7 @@ At your provider:
    The provider shows a key ID and a secret key; the secret is often shown only once, so copy it straight away.
 4. Turn on versioning for the bucket, if the provider offers it.
    Versioning keeps earlier copies of every file, so a deleted Attachment can be brought back even between two backups.
-   The backup in [section 8 of the setup guide](setup.md#8-back-up-and-restore) copies the Attachments in the bucket too.
+   The [backup](look-after.md#back-up) copies the Attachments in the bucket too.
 
 Then open your settings (`nano .env`) and add these lines, with your provider's values:
 
@@ -44,9 +45,6 @@ Some providers also need `S3_FORCE_PATH_STYLE=true`; their instructions say so.
 To keep the files in another folder of the bucket, add `S3_PREFIX=` with the folder's name and a `/` at the end, such as `S3_PREFIX=notes/`.
 `S3_PREFIX=` with nothing after the `=` means the top of the bucket, and then the server treats the whole bucket as its own.
 The two keys open your bucket, so keep `.env` as private as the machine.
-
-A bucket that an earlier YourNotes filled holds the files at its top, not in `yournotes/`.
-Keep using it with `S3_PREFIX=` with nothing after the `=`, or move the files into `yournotes/` with `migrate`, as the end of section 3 shows.
 
 Start YourNotes again with `docker compose up -d`.
 On every start the server waits up to half a minute for the bucket, saying "Waiting for S3 bucket" in `docker compose logs yournotes`, and then stops with the reason, for example "no such bucket".
@@ -77,7 +75,7 @@ Normally the server keeps your Notes, accounts and Devices in one file on the ma
 If you already run a PostgreSQL database, or want to look after the records with its own tools, the server can keep them there instead.
 Attachments stay where they are: on the machine, or in your S3 bucket (section 1).
 
-Decide this when you first set up, or move a running server's records as section 3 shows.
+Decide this when you first set up, or move a running server's records as [section 3](#3-move-a-running-server-to-postgresql-or-s3) shows.
 Only changing the settings would make the server start empty.
 
 To run PostgreSQL on the same machine, open your settings (`nano .env`) and add these lines, with a password you make up from letters, digits and dashes:
@@ -95,22 +93,24 @@ Start YourNotes again with `docker compose up -d`.
 To use a PostgreSQL server you already run, create an empty database there with a user that owns it, and set only `DATABASE_URL`, in the form `postgres://user:password@address:5432/database`.
 The server creates its tables itself when it starts.
 
-On every start the server waits up to half a minute for the database, saying "Waiting for PostgreSQL" in `docker compose logs yournotes`, and then stops with the reason, for example a wrong password.
+While the database is still starting, the server waits up to half a minute for it, saying "Waiting for PostgreSQL" in `docker compose logs yournotes`, and then stops with the reason.
+A wrong password or a database that does not exist stops it straight away, without waiting.
 Its messages name the database's address, never the password.
 
 Only one YourNotes server may use a database.
 A second one stops straight away and says "Another YourNotes server is already using PostgreSQL".
 
-The backup in [section 8 of the setup guide](setup.md#8-back-up-and-restore) works the same with PostgreSQL.
+The [backup](look-after.md#back-up) works the same with PostgreSQL.
 PostgreSQL's own `pg_dump` is another way to back up the records, as its guide describes: <https://www.postgresql.org/docs/17/backup-dump.html>.
 
 ## 3. Move a running server to PostgreSQL or S3
 
 Once YourNotes holds your Notes, moving them is one command, `migrate`, which copies everything into the new place.
 Every Device stays signed in and keeps syncing as if nothing happened.
-The old copy stays where it was, unused, so you can go back by undoing the settings.
+The old copy stays where it was, unused.
+Undoing the settings goes back to it, but loses everything written since the move; to go back and keep that, run `migrate` the other way round, as the end of this section shows.
 
-1. Make a backup, as [section 8 of the setup guide](setup.md#8-back-up-and-restore) shows.
+1. [Make a backup](look-after.md#back-up).
 2. Get the new place ready, but do not change the server's settings yet: for PostgreSQL in `compose.yml`, add only the `COMPOSE_PROFILES` and `POSTGRES_PASSWORD` lines of section 2 to `.env`; for a bucket, follow the steps at your provider in section 1.
    For the SeaweedFS in `compose.yml`, add only the `COMPOSE_PROFILES` line and the two key lines of its part of section 1 to `.env`, then start it with `docker compose up -d s3`; `migrate` does not start it.
 3. Stop the server, so nothing changes while it copies:
@@ -144,20 +144,12 @@ The old copy stays where it was, unused, so you can go back by undoing the setti
    To move both, put all of those `-e` lines in one command.
    A setting you leave out stays as it is, so only what you name moves.
    It prints "Copied", with how many records and Attachment files it copied.
-   To move the files of an earlier YourNotes from the top of the bucket into `yournotes/`, with `S3_PREFIX=` still in `.env`, name only the new folder:
-
-   ```bash
-   docker compose run --rm -e TARGET_S3_PREFIX=yournotes/ yournotes node dist/cli.js migrate
-   ```
-
 5. Now change the settings: add the `DATABASE_URL` line of section 2, or the S3 lines of section 1, to `.env`, and start YourNotes with `docker compose up -d`.
-   After a move into `yournotes/`, delete the `S3_PREFIX=` line instead.
-   The files at the top of the bucket stay there, unused, and you may delete them at your provider.
 
 `migrate` fills only an empty database and an empty bucket folder, and refuses otherwise; if it fails, it takes back what it copied, so you can run it again.
 To move back, run it the other way round: `-e TARGET_DATABASE_URL=` with nothing after the `=` means the file on the machine, and `-e TARGET_BLOB_STORE=disk` the machine's disk.
 The old copy still lying there must be removed first, because `migrate` will not fill a place that holds data.
-With the server stopped, remove it from the place you move back to.
+With the server stopped (`docker compose stop yournotes`), remove it from the place you move back to.
 The records in the file on the machine:
 
 ```bash
@@ -170,9 +162,40 @@ The Attachments on the machine's disk:
 docker compose run --rm yournotes rm -rf /data/blobs
 ```
 
-The PostgreSQL or the SeaweedFS in `compose.yml`: run `docker compose down` first, then the one you need of
+The PostgreSQL or the SeaweedFS in `compose.yml`: run `docker compose down` first, then the line for the one you use:
 
 ```bash
 docker volume rm yournotes_postgres-data
 docker volume rm yournotes_s3-data
 ```
+
+If the SeaweedFS in `compose.yml` is either end of the move, start it before you run `migrate`, which uses it but does not start it:
+
+```bash
+docker compose up -d s3
+```
+
+Then run `migrate` as in step 4, with the `TARGET_` settings for the place you move back to, and finish with step 5: remove the lines you added for the old place from `.env` and run `docker compose up -d`.
+
+## 4. Restore with PostgreSQL or a bucket
+
+Restore fills only an empty server, so with PostgreSQL or an S3 bucket, empty those too.
+Read the warning in [Restore](look-after.md#restore) first: restoring replaces everything on the server.
+
+1. Stop YourNotes:
+
+   ```bash
+   docker compose down
+   ```
+
+2. Empty the places the records and Attachments are kept:
+   - For the PostgreSQL in `compose.yml`, run `docker volume rm yournotes_postgres-data`; the restore command starts it again, empty.
+   - For the SeaweedFS in `compose.yml`, run `docker volume rm yournotes_s3-data`, then `docker compose up -d s3`, which makes the bucket again, empty; the restore command does not start it.
+   - For a PostgreSQL server of your own, delete the database and create it again, empty.
+   - Empty a bucket of your own with your provider's tools.
+3. Restore and start, with the date of your backup:
+
+   ```bash
+   docker compose run --rm -v "$PWD/backups/2026-09-28:/backup:ro" yournotes sh -c 'rm -rf /data/* && node dist/cli.js restore /backup'
+   docker compose up -d
+   ```

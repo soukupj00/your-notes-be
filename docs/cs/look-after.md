@@ -1,0 +1,175 @@
+# Péče o server
+
+Jak YourNotes zálohovat a obnovit, jak ho aktualizovat, co dělat se zapomenutým heslem a jak opravit, co nefunguje.
+Každý příkaz spouštějte v terminálu na počítači, ve složce `yournotes` z [návodu k nastavení](setup.md).
+
+## Zálohování
+
+Všechno, co YourNotes ví, je uložené uvnitř Dockeru, ve svazku Dockeru (volume): úložném prostoru, který Docker pro server drží odděleně od vašich vlastních souborů.
+Záloha ho zkopíruje do složky `backups` vedle vašeho nastavení, odkud ji můžete přenést na USB disk nebo jiný počítač.
+Tato kopie obsahuje každý účet, poznámku, štítek a přílohu (fotku, nahrávku nebo soubor přidaný k poznámce).
+
+Poprvé tuto složku vytvořte a předejte ji účtu číslo 1000, pod kterým YourNotes uvnitř Dockeru běží:
+
+```bash
+mkdir -p backups && sudo chown 1000:1000 backups
+```
+
+Teď vytvořte zálohu:
+
+```bash
+docker compose run -T --rm -v "$PWD/backups:/backups" yournotes node dist/cli.js backup /backups/$(date +%F)
+```
+
+Vytvoří se složka pojmenovaná podle dnešního data, například `backups/2026-09-28`, a vypíše se „Backed up“ s počtem zkopírovaných záznamů každého druhu.
+Zálohovat můžete klidně i ve chvíli, kdy se YourNotes používá.
+Stejně to funguje i se záznamy v PostgreSQL nebo s přílohami v S3 bucketu ([PostgreSQL nebo S3 bucket](setup-backends.md)): složka obsahuje obojí.
+Druhá záloha ve stejný den potřebuje jiný název, například `/backups/$(date +%F)-evening`.
+Pokud se záloha zastaví v polovině, v její složce chybí `manifest.json`; složku smažte a příkaz spusťte znovu.
+
+Zálohu smí číst jen tento účet, protože obsahuje úplně všechno, včetně odkazů pro sdílení.
+Na většině počítačů je to váš vlastní účet; pokud ne, kopírování nebo mazání zálohy vyžaduje `sudo`:
+
+```bash
+sudo rm -r backups/2026-09-28
+```
+
+::: warning Nikdy nespouštějte `docker compose down -v`
+`-v` smaže svazky Dockeru a s nimi každou poznámku, účet a přílohu na serveru.
+Samotné `docker compose down` je bezpečné.
+:::
+
+### Zálohování každou noc
+
+cron je plánovač počítače: spouští příkaz v nastavených časech.
+Chcete-li zálohovat každou noc ve 3:00, otevřete jeho seznam:
+
+```bash
+crontab -e
+```
+
+Poprvé se může zeptat, který editor použít; zvolte `nano`.
+Na konec přidejte tento řádek a `/home/you/yournotes` v něm nahraďte svou složkou (vypíše ji příkaz `pwd`):
+
+```bash
+0 3 * * * cd /home/you/yournotes && docker compose run -T --rm -v "$PWD/backups:/backups" yournotes node dist/cli.js backup /backups/$(date +\%F)
+```
+
+`\%` je tam záměrně: plánovač ho potřebuje.
+Staré zálohy se samy nemažou; čas od času je smažte.
+
+## Obnova
+
+::: warning Obnova nahradí všechno
+Obnova vrátí celý server do okamžiku zálohy.
+Všechno, co se zapsalo po ní, ze serveru zmizí, a zařízení přidaná po ní se odhlásí a je potřeba je přidat znovu.
+Obnova je pro případ, kdy se data počítače ztratí nebo poškodí, ne pro vrácení jedné změny.
+:::
+
+```bash
+# Nejdřív YourNotes zastavte: další řádek vymaže jeho data, i když ještě běží.
+docker compose down
+docker compose run --rm -v "$PWD/backups/2026-09-28:/backup:ro" yournotes sh -c 'rm -rf /data/* && node dist/cli.js restore /backup'
+docker compose up -d
+```
+
+Do druhého řádku dejte datum zálohy, kterou chcete obnovit; příkaz vypíše „Restored“, nebo u poškozené zálohy oznámí, co je s ní špatně, a nenahraje z ní nic.
+S PostgreSQL nebo S3 bucketem postupujte místo toho podle části [Obnova s PostgreSQL nebo bucketem](setup-backends.md#4-obnova-s-postgresql-nebo-bucketem).
+
+## Aktualizace
+
+Každé vydání má číslo verze, například `v0.2.0`; vydání jsou uvedená na <https://github.com/soukupj00/your-notes-be/releases>.
+Ke starší verzi se nedá vrátit jinak než obnovou zálohy, takže každá aktualizace začíná zálohou.
+
+1. [Vytvořte zálohu](#zalohovani).
+   Zálohujte dřív, než upravíte `.env`; zálohu musí vytvořit verze, ze které odcházíte.
+2. Otevřete nastavení (`nano .env`), změňte řádek `YOURNOTES_VERSION` na nové číslo a uložte.
+3. Stáhněte soubory nového vydání přes ty staré, s novým číslem v prvním řádku:
+
+   ```bash
+   V=v0.2.0
+   curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/$V/compose.yml
+   curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/$V/compose.tailscale.yml
+   curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/$V/Caddyfile
+   curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/$V/.env.example
+   ```
+
+   Vaše vlastní nastavení je jen v `.env`, kterého se to nedotkne, takže o nic svého nepřijdete.
+   `.env.example` ukazuje případná nová nastavení, která vydání přidalo.
+4. Spusťte novou verzi:
+
+   ```bash
+   docker compose pull
+   docker compose up -d
+   ```
+
+Server si při spuštění aktualizuje data sám.
+Pro návrat nastavte `YOURNOTES_VERSION` zpět na staré číslo, stejným způsobem stáhněte soubory této verze a [obnovte](#obnova) zálohu.
+
+## Zapomenuté heslo vlastníka
+
+Spusťte:
+
+```bash
+docker compose exec yournotes node dist/cli.js reset-owner-password
+```
+
+Příkaz jednou vypíše nové heslo.
+Přihlaste se jím a pak si ho zapište.
+Zařízení, která už jsou přihlášená, zůstanou přihlášená.
+Člen domácnosti, který zapomněl heslo, požádá vlastníka; ten otevře Nastavení, klepne nahoře na svůj účet, v části „Členové“ klepne u jména tohoto člena na „Nastavit nové heslo“ a nové heslo mu sdělí.
+
+## Když něco nefunguje
+
+**Prohlížeč varuje, že připojení není soukromé.**
+Při nastavení jen doma (3c) toto zařízení ještě nedůvěřuje certifikátu; [nastavte důvěru](trust-the-certificate.md) a na iPhonu zkontrolujte, že je zapnutý přepínač v Nastavení důvěryhodnosti certifikátů.
+S Tailscale zkontrolujte, že je v administraci zapnuté HTTPS Certificates a že řádek `COMPOSE_FILE` v `.env` nemá na začátku `#`; co se pokazilo, ukáže `docker compose logs caddy`.
+S Tailscale nebo vlastní doménou varování nedovolí pokračovat: server prohlížečům na týden nařídí přijímat jen platný certifikát, takže opravit je třeba certifikát na serveru, ne zařízení.
+
+**Odkaz z QR kódu se neotevře, nebo aplikace hlásí „Server se nepodařilo zastihnout“.**
+Zařízení se k serveru nedostane: s Tailscale zkontrolujte, že je aplikace Tailscale zapnutá a ukazuje „Connected“; doma zkontrolujte, že je zařízení na domácí Wi-Fi, a ne na mobilních datech.
+
+**Stránka hlásí „Platnost tohoto odkazu vypršela, nebo už byl použit“.**
+Každý odkaz funguje jen jednou.
+Pokud jste už vlastníka vytvořili na jiném zařízení, je to v pořádku: [přidejte toto zařízení](setup.md#6-pridani-dalsich-zarizeni) z některého přihlášeného.
+Odkaz z „Přidat zařízení“ nebo „Pozvat člena“ navíc po deseti minutách vyprší; klepněte na tlačítko znovu a dostanete nový.
+Pokud vlastníka ještě nikdo nevytvořil, spusťte `docker compose restart yournotes`, počkejte pár sekund a použijte nový odkaz z `docker compose logs --tail 40 yournotes`.
+
+**Odkaz vás vyzve k vytvoření účtu, ale nikdo vás nepozval.**
+Účet vytvoří jen pozvánka z „Pozvat člena“, nebo úplně první odkaz pro vlastníka.
+Jakýkoli jiný odkaz, který chce nové uživatelské jméno a heslo, vypršel nebo už byl použit: skončete a požádejte o nový odkaz.
+Pokud budete pokračovat, stránka po odeslání jen ohlásí „Platnost tohoto odkazu vypršela, nebo už byl použit“.
+
+**Stránka hlásí „Tento odkaz je neúplný“.**
+Dlouhý kód za `#` se uřízl, což se stane, když se odkaz opisuje ručně nebo se zkopíruje jen zčásti.
+Naskenujte raději QR kód, nebo zkopírujte celý odkaz.
+
+**Poznámky se na druhém zařízení neobjevují.**
+Zkontrolujte, že jsou obě zařízení uvedená v Nastavení na stránce vašeho účtu, v části „Zařízení“, a že se obě dostanou k serveru.
+Zkontrolujte, že aplikace byla na obou otevřena ze stejné adresy ([Vytvoření vlastníka](setup.md#5-vytvoreni-vlastnika)): kopie nainstalovaná z jiné adresy se nesynchronizuje s ničím.
+Synchronizace probíhá na pozadí; když přepnete do jiné aplikace a zpět, zkusí to hned znovu.
+
+**`docker compose up -d` hlásí „address already in use“.**
+Port 80 nebo 443 už na počítači používá jiný program, obvykle jiný webový server nebo vlastní stránka správy NAS.
+Který to je, zjistíte takto:
+
+```bash
+sudo ss -ltnp | grep -E ':(80|443) '
+```
+
+Ten program zastavte, nebo YourNotes spusťte na jiném počítači.
+
+**`docker compose up -d` selže s chybou, která zmiňuje `/var/run/tailscale`.**
+Řádek `COMPOSE_FILE` je nastavený, ale na tomto počítači neběží Tailscale.
+Nainstalujte ho a spusťte `sudo tailscale up`, jako v [3a](setup.md#3a-tailscale-doporuceno); bez Tailscale vraťte `#` na začátek řádku.
+
+**Log hlásí „No Owner yet“, přestože jste nastavení už dokončili.**
+Log uchovává i zprávy z dřívějších spuštění; dívejte se jen na nejnovější řádky:
+
+```bash
+docker compose logs --tail 40 yournotes
+```
+
+Pokud i nejnovější spuštění hlásí „No Owner yet“, server startuje s prázdnými daty.
+To se stane po `docker compose down -v`, který smaže všechna uložená data.
+[Obnovou zálohy](#obnova) získáte poznámky zpět.

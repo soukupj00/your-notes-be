@@ -16,3 +16,8 @@ Considered and rejected:
 - TypeScript decorators for routes and injection (the NestJS style): they need the legacy `experimentalDecorators` and `reflect-metadata`, and they replace the Zod schemas that type every handler today; adopting them is adopting NestJS.
 - A dependency-injection container: one composition function wires every object the server has.
 - Abstract base classes for services or routes: they would share no behaviour.
+
+Amended 2026-12-08, matching the code:
+
+- `server.ts` no longer builds the Stores: `infra/open.ts` opens the Store and BlobStore the config names, called from `main.ts` and from `cli.ts`, and `buildServer()` receives them and builds the services over them.
+- Besides the hooks and the not-found handler, the blob routes call `sendProblem` themselves, for the early answers that must not read the upload's body and for serving bytes ([HTTP](../architecture/http.md#answers-that-leave-the-path)).

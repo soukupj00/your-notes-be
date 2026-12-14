@@ -16,21 +16,24 @@ Rozhodnutí za tímto tvarem je ADR 0002 a vyhodnocení synchronizace ve fronten
 
 `POST /api/changes` nese jednu dávku: až `MAX_BATCH` řádků napříč `notes`, `tags`, `noteTags` a `tombstones`.
 Služba zpracuje celou dávku v jedné transakci a před prvním čtením si vezme zápisový zámek účtu, takže dva pushe do jednoho účtu běží jeden po druhém a nikdy nesdílejí pořadové číslo.
-Každý řádek dostane jeden výsledek, v pořadí vstupu; každý přijatý zápis dostane další pořadové číslo.
+Každý řádek dostane jeden výsledek a výsledky přicházejí seskupené podle druhu (notes, tags, noteTags, pak tombstones), každá skupina v pořadí svého vstupního pole.
+`kind` výsledku je `note`, `tag` nebo `noteTag`; výsledek tombstonu nese druh toho, co maže.
+Každý přijatý zápis dostane další pořadové číslo.
 Po commitu dostane každý další otevřený stream účtu signál s novým pořadovým číslem.
 
 | Zařízení posílá | Server má | Výsledek |
 |---|---|---|
-| řádek bez `rev` | nic | `accepted`, rev 1 |
-| řádek bez `rev` | ten řádek | `conflict`, se serverovým řádkem |
-| řádek, `rev` stejné | ten řádek | `accepted`, rev + 1 |
-| řádek, `rev` nižší nebo vyšší | ten řádek | `conflict`, se serverovým řádkem |
-| jakýkoli řádek | tombstone pro něj | `gone` |
+| poznámka nebo štítek bez `rev` | nic | `accepted`, rev 1 |
+| poznámka nebo štítek bez `rev` | ten řádek | `conflict`, se serverovým řádkem |
+| poznámka nebo štítek, `rev` stejné | ten řádek | `accepted`, rev + 1 |
+| poznámka nebo štítek, `rev` nižší nebo vyšší | ten řádek | `conflict`, se serverovým řádkem |
+| poznámka nebo štítek | tombstone pro tento řádek | `gone` |
 | NoteTag | jeho poznámka nebo štítek chybí nebo má tombstone | `gone` |
-| NoteTag, jakékoli `rev` | cokoli jiného | `accepted`; vazba nemá o co být v konfliktu |
+| NoteTag, jakékoli `rev` | cokoli jiného, včetně vlastního tombstonu | `accepted` a tombstone vazby se odstraní; vazba nemá o co být v konfliktu |
 | tombstone, `rev` stejné | ten řádek | `accepted`: řádek smazán, tombstone zapsán |
-| tombstone, `rev` zastaralé nebo chybí | poznámka nebo štítek | `conflict`, nic se nezapíše; trvalé smazání by zahodilo novější úpravu |
+| tombstone, `rev` zastaralé nebo chybí | poznámka nebo štítek | `conflict` druhu `note` nebo `tag`, se serverovým řádkem, nic se nezapíše; trvalé smazání by zahodilo novější úpravu |
 | tombstone | už tombstone | `accepted`, nic se nezapíše; jiné zařízení ho poslalo dřív |
+| tombstone | nic | `accepted`, tombstone zapsán |
 | tombstone pro NoteTag | vazba | `accepted` bez kontroly `rev` |
 
 Řádek bez `rev`, který server už má, je konflikt, protože ho zařízení nikdy neodeslalo, takže serverový řádek je starší nebo patří někomu jinému.
@@ -47,7 +50,7 @@ Přesunutí do koše je obyčejná úprava `state` a žádný tombstone nezapisu
 Tabulku malou a proud změn poctivý udržují tři pravidla:
 
 - Trvalé smazání poznámky nebo štítku odstraní jejich vazby, ale nezapíše žádné tombstony pro NoteTag; zařízení si vazby trvale smazaného řádku zahodí sama.
-- Opětovné propojení poznámky a štítku odstraní starý tombstone vazby, takže proud změn nikdy neříká obojí.
+- Opětovné propojení poznámky a štítku odstraní starý tombstone vazby, takže proud změn nikdy neříká obojí (řádek NoteTag v tabulce odeslání změn).
 - Denní úklid (`modules/housekeeping`) odstraňuje tombstony starší než `TOMBSTONE_DAYS` (90) a zvyšuje `prunedSeq` účtu na nejvyšší odstraněné pořadové číslo.
 
 ## Proud změn
@@ -67,8 +70,10 @@ Posuzuje se `from`, ne aktuální stránka, aby stránkovaná resynchronizace, k
 ## Živé aktualizace
 
 `GET /api/changes/stream` je stream Server-Sent Events, jeden na zařízení; nový stream pro stejné zařízení ukončí ten starý.
-Každá událost je `id: <seq>` bez payloadu: zařízení na signál odpoví stejným požadavkem na proud změn, jaký by poslalo při pollingu.
-Prohlížeč při opětovném připojení pošle `Last-Event-ID`; pokud je pořadové číslo účtu dál, server okamžitě pošle aktuální pořadové číslo.
+Každá událost je `id: <seq>`, `event: change` a prázdný řádek `data:`: zařízení na signál odpoví stejným požadavkem na proud změn, jaký by poslalo při pollingu.
+Pojmenovaná událost nikdy nespustí `EventSource.onmessage`, takže klient naslouchá události `change`.
+Dokud je stream otevřený, odchází každých 25 sekund komentář `: ping`.
+Nový stream, včetně prvního připojení, okamžitě dostane aktuální pořadové číslo, pokud jeho `Last-Event-ID` není stejné nebo vyšší.
 Zařízení, které push provedlo, nedostane signál o svém vlastním pushi a signály odcházejí až po commitu, takže zařízení, které na signál provede pull, řádky najde.
 Streamy žijí v procesu (`LiveUpdates`), a proto server běží jako jedna instance (ADR 0006).
 
@@ -80,7 +85,7 @@ sequenceDiagram
     P->>S: POST /api/changes (poznámka X, rev 4)
     S->>S: zamknout účet, rozhodnout, zapsat rev 5 na seq 41, commit
     S-->>P: accepted, rev 5, seq 41
-    S-->>L: SSE id: 41
+    S-->>L: SSE change, id: 41
     L->>S: GET /api/changes?since=40
     S-->>L: poznámka X v rev 5, seq 41, resume=41
 ```

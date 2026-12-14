@@ -5,14 +5,14 @@ aside: false
 # The API
 
 Every route is under `/api` except `/health`, and any other `GET` gets the app.
-A client starts at `GET /api`, a HAL document whose `_links` name every route, and the feed pages carry their own links, `next` and `resume`.
+A client starts at `GET /api`, a HAL document whose `_links` name the entry points, and the resources carry their own links onward, such as a feed page's `next` and `resume`.
 Every error leaves as RFC 9457 problem details, `application/problem+json`, as [HTTP](../architecture/http.md#problem-details) describes.
-Signing in with a password or a Pairing Code sets the `__Host-yournotes_session` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`), which the server keeps only as a SHA-256 hash, and an unsafe request from another site is refused on its `Sec-Fetch-Site` header.
+Signing in with a password or a Pairing Code sets the `__Host-yournotes_session` cookie (`HttpOnly`, `Secure`, `SameSite=Lax`), which the server keeps only as a SHA-256 hash, and an unsafe request from another site is refused on its `Sec-Fetch-Site` header; [Auth and security](../architecture/auth-and-security.md) has the rest.
 
 Sync is two routes and a stream.
 `POST /api/changes` pushes one batch of Notes, Tags, NoteTags and Tombstones and answers each row with `accepted`, `conflict` or `gone`.
 `GET /api/changes?since=<seq>` pages through what changed after a Sequence, with an `ETag`, and answers `410 Gone` when the cursor predates a swept Tombstone or a restore, so the Device resyncs from 0.
-`GET /api/changes/stream` sends a Server-Sent Event with the new Sequence after every push from another Device.
+`GET /api/changes/stream` sends a Server-Sent Event named `change`, whose id is the new Sequence, after every push from another Device.
 Attachment bytes travel apart from the Notes, through `/api/blobs/:id`; the rules are in [Sync](../architecture/sync.md) and [Blobs](../architecture/blobs.md).
 
 ## Reference

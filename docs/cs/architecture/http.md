@@ -18,8 +18,8 @@ flowchart TD
 ```
 
 - Správně formátované příchozí `X-Request-Id` se ponechá, takže id z proxy doprovází požadavek až do logů; jinak je id nové UUID.
-- CSRF běží jako první: metoda, která není bezpečná, a jejíž `Sec-Fetch-Site` je přítomná a není `same-origin` ani `none`, dostane `403` dřív, než se přečte cookie.
-  Požadavek úplně bez této hlavičky, třeba z curl nebo starého prohlížeče, projde; druhou polovinou obrany je `SameSite=Lax` u cookie.
+- CSRF běží jako první: metoda, která není bezpečná a jejíž `Sec-Fetch-Site` je přítomná a není `same-origin` ani `none`, dostane `403` dřív, než se přečte cookie.
+  Požadavek úplně bez této hlavičky, třeba z curlu nebo starého prohlížeče, projde; druhou polovinou obrany je `SameSite=Lax` u cookie.
 - Auth hook musí následovat po `@fastify/cookie`, jehož vlastní hook cookie parsuje; čte `config.auth` routy a je jediným kódem, který cookie čte.
 - Rate limity jsou hooky na routě, které Fastify spouští až po sdílených hoocích, takže odmítnutý cross-site požadavek se nikdy nezapočítá.
 - Handler pro nenalezené cesty prochází stejnými hooky: neznámý `GET` mimo `/api` dostane `index.html` z PWA, cokoli jiného `404`.
@@ -30,8 +30,7 @@ flowchart TD
   `securityHeaders()` zapisuje sám a při selhání stream ukončí; hlavičku přidanou v `onSend` je nutné přidat i tam.
 - Hook, který odpoví předčasně, tělo nikdy nečte; Node ho potom přečte a zahodí, takže se spojení znovu použije.
   Hooky běží dřív, než nahrání zkontroluje `BLOB_LIMIT_BYTES`; předčasná odpověď na tělo nad `BODY_LIMIT_BYTES` spojení zavře, místo aby tělo četla (`sendEarlyProblem`).
-- Plugin pro nahrávání nahrazuje parsery těla surovým streamem, takže routa tam, kde to jde, odpoví dřív, než přečte jediný bajt.
-  `411` bez `Content-Length` a `413` nad limitem posílají `Connection: close`, protože číst takové tělo je zbytečné; `400`, `404` a `204` opakovaného nahrání ho dočtou a zahodí.
+- Plugin pro nahrávání nahrazuje parsery těla surovým streamem, takže routa tam, kde to jde, odpoví dřív, než přečte jediný bajt; tyto odpovědi vyjmenovávají [Bloby](blobs.md#nahrani).
 - `BODY_LIMIT_BYTES` omezuje jen parser JSON; nahrání omezuje jeho vlastní kontrola `Content-Length`.
 
 ## ETagy

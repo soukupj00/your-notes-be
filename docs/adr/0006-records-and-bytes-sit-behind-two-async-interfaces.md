@@ -49,3 +49,9 @@ Considered and rejected:
 - An in-memory Store: SQLite in memory is already fast and is the real thing.
 - A generic `Repository<T>`: the aggregates share little beyond the name.
 - Keeping Drizzle as the only seam: its synchronous API and SQLite-only SQL reach every caller, so a second database would touch every file.
+
+Amended 2026-12-08, matching the code:
+
+- Beside the domain groups, a Store also has `serverBackup` (the snapshot read and the bulk write of a Server Backup), `ping` (the database round trip behind `/health`) and `close`.
+- The first-run setup code is not held in the process: it is a hashed row in the codes table like every Pairing Code, removed and minted anew at each start until the Owner exists.
+- What does live in the process, besides the Live Update hints, the rate-limit counters and the sweep's timer, is the sweep's memory of files seen without a record ([Blobs](../architecture/blobs.md#sweep)).

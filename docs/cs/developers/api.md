@@ -5,14 +5,14 @@ aside: false
 # API
 
 Všechny routy jsou pod `/api` kromě `/health` a každý jiný `GET` dostane aplikaci.
-Klient začíná na `GET /api`, HAL dokumentu, jehož `_links` pojmenovávají všechny routy, a stránky přehledu (feed) nesou vlastní odkazy, `next` a `resume`.
+Klient začíná na `GET /api`, HAL dokumentu, jehož `_links` pojmenovávají vstupní body, a zdroje nesou vlastní odkazy dál, například `next` a `resume` stránky proudu změn (change feed).
 Každá chyba odchází jako RFC 9457 problem details, `application/problem+json`, jak popisuje [HTTP](../architecture/http.md#problem-details).
-Přihlášení heslem nebo párovacím kódem nastaví cookie `__Host-yournotes_session` (`HttpOnly`, `Secure`, `SameSite=Lax`), kterou server uchovává jen jako SHA-256 hash, a nebezpečný požadavek z jiného webu je odmítnut podle hlavičky `Sec-Fetch-Site`.
+Přihlášení heslem nebo párovacím kódem nastaví cookie `__Host-yournotes_session` (`HttpOnly`, `Secure`, `SameSite=Lax`), kterou server uchovává jen jako SHA-256 hash, a nebezpečný požadavek z jiného webu je odmítnut podle hlavičky `Sec-Fetch-Site`; zbytek popisuje stránka [Přihlášení a zabezpečení](../architecture/auth-and-security.md).
 
 Synchronizace jsou dvě routy a jeden stream.
 `POST /api/changes` odešle (push) jednu dávku poznámek, štítků, NoteTagů a tombstonů (záznamů o smazání) a na každý řádek odpoví `accepted`, `conflict` nebo `gone`.
 `GET /api/changes?since=<seq>` stránkuje to, co se změnilo po daném pořadovém čísle (Sequence), s `ETag`, a odpoví `410 Gone`, když je kurzor starší než uklizený tombstone nebo obnova ze zálohy, takže se zařízení resynchronizuje od 0.
-`GET /api/changes/stream` po každém pushi z jiného zařízení pošle Server-Sent Event s novým pořadovým číslem.
+`GET /api/changes/stream` po každém pushi z jiného zařízení pošle Server-Sent Event s názvem `change`, jehož id je nové pořadové číslo.
 Bajty příloh putují odděleně od poznámek, přes `/api/blobs/:id`; pravidla jsou v [Synchronizaci](../architecture/sync.md) a [Blobech](../architecture/blobs.md).
 
 ## Reference
