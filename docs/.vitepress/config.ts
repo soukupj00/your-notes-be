@@ -199,6 +199,7 @@ const config = withMermaid(
                 items: [
                   { text: 'Rychlý start', link: '/cs/quick-start' },
                   { text: 'Nastavení serveru doma', link: '/cs/setup' },
+                  { text: 'Nastavení na Macu', link: '/cs/setup-mac' },
                   { text: 'Důvěra v certifikát', link: '/cs/trust-the-certificate' },
                   { text: 'Péče o server', link: '/cs/look-after' },
                   { text: 'Kdo co vidí', link: '/cs/who-can-see-what' },
@@ -238,6 +239,7 @@ const config = withMermaid(
             items: [
               { text: 'Quick start', link: '/quick-start' },
               { text: 'Set it up at home', link: '/setup' },
+              { text: 'Set it up on a Mac', link: '/setup-mac' },
               { text: 'Trust the certificate', link: '/trust-the-certificate' },
               { text: 'Look after your server', link: '/look-after' },
               { text: 'Who can see what', link: '/who-can-see-what' },

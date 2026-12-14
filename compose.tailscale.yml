@@ -1,15 +1,28 @@
-# Tailscale: lets Caddy fetch the *.ts.net certificate from tailscaled on this machine.
-# Turned on by `COMPOSE_FILE=compose.yml:compose.tailscale.yml` in `.env` (docs/setup.md, 3a).
+# Tailscale mode: a Tailscale node in the stack gives Caddy the *.ts.net name and its certificate,
+# so the machine itself needs no Tailscale (ADR 0004). Turned on by COMPOSE_FILE in .env.
 
 services:
   caddy:
+    ports: !reset []
     volumes:
-      # The folder, not the socket file: tailscaled makes a new socket each time it restarts,
-      # and a mounted file would keep pointing at the old one.
-      - type: bind
-        source: /var/run/tailscale
-        target: /var/run/tailscale
-        read_only: true
-        bind:
-          # Fail with "path does not exist" when Tailscale is missing, instead of making an empty folder.
-          create_host_path: false
+      - tailscale-socket:/var/run/tailscale:ro
+
+  tailscale:
+    image: tailscale/tailscale:v1.106.5
+    restart: unless-stopped
+    # Tailscale joins Caddy and not the other way round: the joiner is stranded when the other
+    # restarts alone, and Tailscale is the one more likely to restart.
+    network_mode: service:caddy
+    # Plain tailscaled, not the image's containerboot, which gives up on a login after 60 seconds.
+    command:
+      - tailscaled
+      - --tun=userspace-networking
+      - --statedir=/var/lib/tailscale
+      - --socket=/var/run/tailscale/tailscaled.sock
+    volumes:
+      - tailscale-state:/var/lib/tailscale
+      - tailscale-socket:/var/run/tailscale
+
+volumes:
+  tailscale-state:
+  tailscale-socket:

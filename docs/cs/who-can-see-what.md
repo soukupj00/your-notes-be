@@ -9,11 +9,11 @@ Záleží na způsobu, který jste zvolili v [návodu k nastavení](setup.md#3-v
 
 | Jak jste server nastavili | Kdo se k serveru dostane |
 |---|---|
-| 3a. Tailscale | Zařízení přihlášená k vašemu účtu Tailscale a kdokoli, komu počítač v Tailscale nasdílíte |
+| 3a. Tailscale | Zařízení přihlášená k vašemu účtu Tailscale a kdokoli, komu počítač `yournotes` v Tailscale nasdílíte |
 | 3b. Vlastní doména | Kdokoli na internetu |
 | 3c. Jen doma | Kdokoli ve vaší domácí síti |
 
-S Tailscale počítač odpovídá i ve vaší domácí síti, takže se k serveru může dostat i někdo, kdo v ní je a ví jak.
+S Tailscale server odpovídá jen přes Tailscale, ne ve vaší domácí síti.
 
 Dostat se k serveru ale neznamená číst vaše poznámky: každý k tomu stále potřebuje účet, nebo odkaz pro sdílení.
 

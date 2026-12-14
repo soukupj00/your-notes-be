@@ -96,6 +96,7 @@ There is no way back to an older version except restoring a backup, so every upg
 
    Your own settings live only in `.env`, which this leaves alone, so nothing of yours is lost.
    `.env.example` shows any new settings the release added.
+   With Tailscale, this also brings the release's version of Tailscale, which runs next to the server; it stays signed in.
 4. Start the new version:
 
    ```bash
@@ -123,11 +124,22 @@ A household member who forgot their password asks the Owner, who opens Settings,
 
 **The browser warns that the connection is not private.**
 With the at-home way (3c), this Device does not trust the certificate yet; [trust it](trust-the-certificate.md), and on an iPhone make sure the switch in Certificate Trust Settings is on.
-With Tailscale, check that HTTPS Certificates is on in the admin console and that the `COMPOSE_FILE` line in `.env` has no `#` in front; `docker compose logs caddy` shows what went wrong.
+With Tailscale, `YOURNOTES_HOST` in `.env` has to be exactly the server's full name, shown when you click it on the Machines page, <https://login.tailscale.com/admin/machines>.
+If the server is called `yournotes-1` there, an older `yournotes` is still listed: remove the old one and rename the new one, as in [section 4 of the guide](setup.md#4-start-it).
+Also check that HTTPS Certificates is on in the admin console; after turning it on, run `docker compose restart caddy`.
+After a change to `.env`, run `docker compose up -d`; if the warning stays, `docker compose logs caddy` shows what went wrong.
 With Tailscale or your own domain the warning has no way to continue: the server tells browsers to accept only a valid certificate for a week, so the fix is the server's certificate, not the Device.
 
 **The QR link does not open, or the app says "Could not reach your server".**
 The Device cannot reach the server: with Tailscale, check the Tailscale app is switched on and says "Connected"; at home, check the Device is on the home Wi-Fi, not mobile data.
+With Tailscale, if every Device is connected and none reaches the server, restart Caddy:
+
+```bash
+docker compose restart caddy
+```
+
+The server's Tailscale shares Caddy's network, so when Caddy restarts on its own, for example after a crash, Tailscale loses it until this command restarts both.
+If that does not help, check that `yournotes` is on the Machines page, <https://login.tailscale.com/admin/machines>; if it is missing or its key has expired, see the entry about it below.
 
 **The page says "This link has expired or was already used".**
 Every link works once.
@@ -158,10 +170,46 @@ sudo ss -ltnp | grep -E ':(80|443) '
 ```
 
 Stop that program, or run YourNotes on a different machine.
+With Tailscale the server uses no ports of the machine, so there this error means Docker Compose is too old to read `compose.tailscale.yml`: see the entry about that below.
 
-**`docker compose up -d` fails with an error that names `/var/run/tailscale`.**
-The `COMPOSE_FILE` line is set, but Tailscale is not running on this machine.
-Install it and run `sudo tailscale up`, as in [3a](setup.md#3a-tailscale-recommended); without Tailscale, put the `#` back in front of the line.
+**`yournotes` is missing from the Machines page of Tailscale, or its key has expired.**
+The server is not signed in to Tailscale.
+Sign it in again with the command from [section 4 of the guide](setup.md#4-start-it):
+
+```bash
+docker compose exec tailscale tailscale up --hostname=yournotes
+```
+
+Open the link it prints, sign in, and wait for "Success.".
+Then check the Machines page and choose "Disable Key Expiry", as in that section.
+
+To move the server to another Tailscale account, or to start its sign-in over, sign it out first:
+
+```bash
+docker compose exec tailscale tailscale logout
+```
+
+Remove the old machine on the Machines page: open the menu at the end of its row, choose "Remove" and confirm.
+Then run the sign-in command above again, sign in with the account you want, and check the Machines page as in section 4.
+This touches only the server's Tailscale login, not your Notes.
+Another account has another tailnet name, so the server's address changes: put the new one in `YOURNOTES_HOST` in `.env` and run `docker compose up -d`.
+YourNotes syncs only with the address it was opened from ([Create the Owner](setup.md#5-create-the-owner)), so every Device has to be added again from the new address.
+Open it on one Device and sign in with your username and password, then add the others as in [section 6](setup.md#6-add-your-other-devices).
+
+**The sign-in command says `service "tailscale" is not running`.**
+The `COMPOSE_FILE` line in `.env` still starts with `#`, so Tailscale did not start.
+Open your settings (`nano .env`), delete the `# ` at the start of that line, save, and start the server again:
+
+```bash
+docker compose up -d
+```
+
+Then run the sign-in command from [section 4 of the guide](setup.md#4-start-it) again.
+
+**`docker compose` stops with an error that names `compose.tailscale.yml` or `!reset`.**
+The Docker on this machine is too old to read `compose.tailscale.yml`, which runs Tailscale next to the server.
+Update Docker: on Linux, run the install commands from [section 2 of the guide](setup.md#2-before-you-start) again; on a NAS, update its own Docker or Container package; on a Mac, update Docker Desktop.
+Then check that `docker compose version` prints a newer number, and run `docker compose up -d` again.
 
 **The log says "No Owner yet" although you already set up.**
 The log keeps messages from earlier starts; look only at the newest lines:

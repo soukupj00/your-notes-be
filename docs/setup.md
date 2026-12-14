@@ -19,14 +19,16 @@ You are the Owner: the first account, and the only one that can invite others.
 
 ## 2. Before you start
 
+To run the server on a Mac, follow [Set it up on a Mac](setup-mac.md) instead; it sends you back here for the steps that are the same.
+
 You need:
 
 - A machine that stays switched on: a Raspberry Pi, an old laptop, a home server or a NAS (a storage box for your home network).
   It needs a 64-bit Linux system.
   On a Raspberry Pi, that is the 64-bit Raspberry Pi OS.
-- Ports 80 and 443 free on that machine.
+- Ports 80 and 443 free on that machine, unless you choose Tailscale in section 3.
   These are the two doors a secure web address uses.
-  Some NAS systems use them for their own admin page; such a NAS cannot run YourNotes as it is.
+  Some NAS systems use them for their own admin page; on such a NAS, choose Tailscale.
 - Docker on that machine.
   Docker runs the server in a sealed box, so nothing else on the machine is touched.
 - 20 to 30 minutes.
@@ -82,39 +84,34 @@ Choose "Only at home" if you do not want to install anything extra and only use 
 ### 3a. Tailscale (recommended)
 
 Tailscale is a free private network between your own devices.
-It gives the machine a name like `homebox.tail1234.ts.net` with a real certificate, works away from home, and needs no changes to your router.
+It gives YourNotes a name like `yournotes.tail1234.ts.net` with a real certificate, works away from home, and needs no changes to your router.
+Tailscale runs in its own sealed box next to the server, so you do not install it on the machine.
 
-1. Install Tailscale on the machine and sign it in:
-
-   ```bash
-   curl -fsSL https://tailscale.com/install.sh | sh
-   sudo tailscale up
-   ```
-
-   The second command prints a link.
-   Open it in a browser on any computer or phone and sign in, or create a Tailscale account.
-2. Install Tailscale on every phone and laptop that will use YourNotes: <https://tailscale.com/download>.
-   Sign in with the same account everywhere.
+1. Install Tailscale on every phone and laptop that will use YourNotes: <https://tailscale.com/download>.
+   On the first one, sign in, or create a Tailscale account; sign in with the same account everywhere.
    On a phone, open the Tailscale app and switch it on; it should say "Connected".
    Leave it on whenever you want YourNotes to sync.
-3. Open the DNS page of the Tailscale admin console: <https://login.tailscale.com/admin/dns>.
+   The machine that runs the server needs it only if you also use YourNotes on that machine, since the server answers only through Tailscale.
+2. Open the DNS page of the Tailscale admin console: <https://login.tailscale.com/admin/dns>.
    Turn on **MagicDNS**, which gives each of your machines a name instead of a number.
    Then turn on **HTTPS Certificates**.
-   Tailscale warns that the machine's name will be written into a public list of certificates.
+   Tailscale warns that the server's name will be written into a public list of certificates.
    That is true of every certificate: the name becomes public, but the machine does not become reachable from the internet.
-   If the name gives away something private, rename the machine on the Machines page first.
-4. Open the Machines page: <https://login.tailscale.com/admin/machines>.
-   Click your machine; its full name ends in `.ts.net`, for example `homebox.tail1234.ts.net`.
+3. On the same DNS page, find your **tailnet name**, for example `tail1234.ts.net`.
+   Your server's address will be `yournotes.` followed by it: `yournotes.tail1234.ts.net`.
 
-Your settings, with your own machine's name instead of the example:
+Your settings, with your own tailnet name instead of the example:
 
 ```bash
-YOURNOTES_HOST=homebox.tail1234.ts.net
+YOURNOTES_HOST=yournotes.tail1234.ts.net
 YOURNOTES_TLS=auto
 COMPOSE_FILE=compose.yml:compose.tailscale.yml
 ```
 
-The last line adds `compose.tailscale.yml`, which lets the server fetch its certificate from Tailscale.
+The `COMPOSE_FILE` line adds `compose.tailscale.yml`, which runs Tailscale next to the server.
+You sign the server in to Tailscale once, right after it first starts, in section 4.
+To give the server another name than `yournotes`, change `--hostname=yournotes` in that sign-in command, for example to `--hostname=notes`.
+Then use the same name in `YOURNOTES_HOST` instead, for example `notes.tail1234.ts.net`.
 
 ### 3b. Your own domain
 
@@ -191,7 +188,7 @@ nano .env
 ```
 
 Change the `YOURNOTES_HOST` and `YOURNOTES_TLS` lines to your settings from [section 3](#3-choose-how-your-devices-will-reach-it).
-With Tailscale, also find the line `# COMPOSE_FILE=compose.yml:compose.tailscale.yml` and delete the `# ` at its start.
+With Tailscale, also find the line `# COMPOSE_FILE=compose.yml:compose.tailscale.yml` and delete the `# ` at the start.
 Leave everything else as it is.
 Save with `Ctrl+O` and `Enter`, then close the editor with `Ctrl+X`.
 
@@ -203,14 +200,39 @@ docker compose up -d
 
 The first start downloads the server and Caddy, the program in front of it that looks after the secure address.
 That takes a minute or two.
-Wait a few more seconds after the command finishes, then show the server's newest messages:
+
+With Tailscale, now sign the server in to Tailscale, once:
+
+```bash
+docker compose exec tailscale tailscale up --hostname=yournotes
+```
+
+It prints "To authenticate, visit:" and a link.
+Open the link in a browser on any device, for example your laptop, and sign in with the same Tailscale account as on your phone.
+The command waits as long as it takes, and prints "Success." once you have signed in.
+If you closed the terminal before that, run the command once more; it prints the link again.
+The server stays signed in from now on, also after restarts and upgrades.
+
+Then open the Machines page of the admin console, <https://login.tailscale.com/admin/machines>, which now lists the server:
+
+1. Check that it is called `yournotes`, the name from the sign-in command, and that its full name, shown when you click it, is the one in `YOURNOTES_HOST`.
+   If it is called `yournotes-1`, an older machine called `yournotes` is still listed, for example from an earlier try.
+   Remove the old one: open the menu at the end of its row, choose "Remove" and confirm.
+   Then open the menu of `yournotes-1`, choose "Edit machine name", untick "Auto-generate from OS hostname", type `yournotes` and save.
+   Run `docker compose restart caddy`, so the server fetches the certificate for the new name right away.
+2. Open the menu at the end of the server's row and choose "Disable Key Expiry".
+   Otherwise Tailscale signs the server out after 180 days, and your Devices can no longer reach it.
+
+If the sign-in command fails, or the server is not listed, see [When something goes wrong](look-after.md#when-something-goes-wrong).
+
+A few seconds after `docker compose up -d` has finished, show the server's newest messages:
 
 ```bash
 docker compose logs --tail 40 yournotes
 ```
 
 Near the end you will see "No Owner yet", a link, and a large square QR code.
-The link looks like `https://homebox.tail1234.ts.net/pair#…` with a long code at the end.
+The link looks like `https://yournotes.tail1234.ts.net/pair#…` with a long code at the end.
 Check that the address in it is the one you chose in section 3.
 If it says `localhost` or something else, `YOURNOTES_HOST` in `.env` is not set right: fix it and run `docker compose up -d` again.
 
@@ -298,7 +320,7 @@ If you lose one, tap "Remove" next to it there; it is signed out and nothing els
 1. As the Owner, open Settings, tap your account at the top and, under "Members", tap "Invite a member".
    It shows a QR code.
 2. The other person makes sure their phone can reach the server, as in [section 6](#6-add-your-other-devices).
-   With Tailscale, that means you share the machine with them in Tailscale, or they sign in to the same Tailscale account.
+   With Tailscale, that means you share the machine `yournotes` with them in Tailscale, or they sign in to the same Tailscale account.
 3. They scan the QR code.
    The page first says "Add this Device"; they tap "Sign in", and it changes to "Join".
 4. They choose their own username and password and tap "Create my account".

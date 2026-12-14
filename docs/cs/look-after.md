@@ -96,6 +96,7 @@ Ke starší verzi se nedá vrátit jinak než obnovou zálohy, takže každá ak
 
    Vaše vlastní nastavení je jen v `.env`, kterého se to nedotkne, takže o nic svého nepřijdete.
    `.env.example` ukazuje případná nová nastavení, která vydání přidalo.
+   S Tailscale tím dostanete i verzi Tailscale z tohoto vydání; Tailscale běží vedle serveru a zůstane přihlášený.
 4. Spusťte novou verzi:
 
    ```bash
@@ -123,11 +124,22 @@ Zařízení, která už jsou přihlášená, zůstanou přihlášená.
 
 **Prohlížeč varuje, že připojení není soukromé.**
 Při nastavení jen doma (3c) toto zařízení ještě nedůvěřuje certifikátu; [nastavte důvěru](trust-the-certificate.md) a na iPhonu zkontrolujte, že je zapnutý přepínač v Nastavení důvěryhodnosti certifikátů.
-S Tailscale zkontrolujte, že je v administraci zapnuté HTTPS Certificates a že řádek `COMPOSE_FILE` v `.env` nemá na začátku `#`; co se pokazilo, ukáže `docker compose logs caddy`.
+S Tailscale musí být `YOURNOTES_HOST` v `.env` přesně celé jméno serveru, které uvidíte, když na něj kliknete na stránce Machines, <https://login.tailscale.com/admin/machines>.
+Pokud se tam server jmenuje `yournotes-1`, je tam pořád uvedený starší `yournotes`: ten starý odeberte a nový přejmenujte, jako v [části 4 návodu](setup.md#4-spusteni).
+Zkontrolujte také, že je v administraci zapnuté HTTPS Certificates; po jeho zapnutí spusťte `docker compose restart caddy`.
+Po změně `.env` spusťte `docker compose up -d`; pokud varování nezmizí, `docker compose logs caddy` ukáže, co se pokazilo.
 S Tailscale nebo vlastní doménou varování nedovolí pokračovat: server prohlížečům na týden nařídí přijímat jen platný certifikát, takže opravit je třeba certifikát na serveru, ne zařízení.
 
 **Odkaz z QR kódu se neotevře, nebo aplikace hlásí „Server se nepodařilo zastihnout“.**
 Zařízení se k serveru nedostane: s Tailscale zkontrolujte, že je aplikace Tailscale zapnutá a ukazuje „Connected“; doma zkontrolujte, že je zařízení na domácí Wi-Fi, a ne na mobilních datech.
+Pokud jsou s Tailscale všechna zařízení připojená a žádné se k serveru nedostane, restartujte Caddy:
+
+```bash
+docker compose restart caddy
+```
+
+Tailscale serveru sdílí síť s Caddy, takže když se Caddy restartuje sám, například po pádu, Tailscale o něj přijde, dokud tento příkaz nerestartuje oba.
+Pokud to nepomůže, zkontrolujte, že je `yournotes` na stránce Machines, <https://login.tailscale.com/admin/machines>; pokud tam chybí nebo mu vypršel klíč, podívejte se na položku o tom níže.
 
 **Stránka hlásí „Platnost tohoto odkazu vypršela, nebo už byl použit“.**
 Každý odkaz funguje jen jednou.
@@ -158,10 +170,46 @@ sudo ss -ltnp | grep -E ':(80|443) '
 ```
 
 Ten program zastavte, nebo YourNotes spusťte na jiném počítači.
+S Tailscale server nepoužívá žádné porty počítače, takže tam tato chyba znamená, že Docker Compose je příliš starý na to, aby přečetl `compose.tailscale.yml`: podívejte se na položku o tom níže.
 
-**`docker compose up -d` selže s chybou, která zmiňuje `/var/run/tailscale`.**
-Řádek `COMPOSE_FILE` je nastavený, ale na tomto počítači neběží Tailscale.
-Nainstalujte ho a spusťte `sudo tailscale up`, jako v [3a](setup.md#3a-tailscale-doporuceno); bez Tailscale vraťte `#` na začátek řádku.
+**`yournotes` chybí na stránce Machines v Tailscale, nebo mu vypršel klíč.**
+Server není přihlášený do Tailscale.
+Přihlaste ho znovu příkazem z [části 4 návodu](setup.md#4-spusteni):
+
+```bash
+docker compose exec tailscale tailscale up --hostname=yournotes
+```
+
+Otevřete odkaz, který vypíše, přihlaste se a počkejte na „Success.“.
+Pak zkontrolujte stránku Machines a zvolte „Disable Key Expiry“, jako v té části.
+
+Pokud chcete server přesunout k jinému účtu Tailscale, nebo jeho přihlášení začít znovu, nejdřív ho odhlaste:
+
+```bash
+docker compose exec tailscale tailscale logout
+```
+
+Na stránce Machines odeberte starý počítač: otevřete nabídku na konci jeho řádku, zvolte „Remove“ a potvrďte.
+Pak znovu spusťte příkaz k přihlášení výše, přihlaste se účtem, který chcete, a zkontrolujte stránku Machines jako v části 4.
+Týká se to jen přihlášení serveru do Tailscale, ne vašich poznámek.
+Jiný účet má jiný název tailnetu, takže se adresa serveru změní: zapište novou do `YOURNOTES_HOST` v `.env` a spusťte `docker compose up -d`.
+YourNotes se synchronizuje jen s adresou, ze které byl otevřen ([Vytvoření vlastníka](setup.md#5-vytvoreni-vlastnika)), takže každé zařízení je potřeba přidat znovu z nové adresy.
+Otevřete ji na jednom zařízení a přihlaste se svým uživatelským jménem a heslem, pak přidejte ostatní podle [části 6](setup.md#6-pridani-dalsich-zarizeni).
+
+**Příkaz k přihlášení hlásí `service "tailscale" is not running`.**
+Řádek `COMPOSE_FILE` v `.env` pořád začíná `#`, takže se Tailscale nespustil.
+Otevřete nastavení (`nano .env`), smažte `# ` na začátku tohoto řádku, uložte a server spusťte znovu:
+
+```bash
+docker compose up -d
+```
+
+Pak znovu spusťte příkaz k přihlášení z [části 4 návodu](setup.md#4-spusteni).
+
+**`docker compose` skončí chybou, která uvádí `compose.tailscale.yml` nebo `!reset`.**
+Docker na tomto počítači je příliš starý na to, aby přečetl `compose.tailscale.yml`, který vedle serveru spouští Tailscale.
+Aktualizujte Docker: na Linuxu znovu spusťte instalační příkazy z [části 2 návodu](setup.md#2-nez-zacnete); na NAS aktualizujte jeho vlastní balíček Docker nebo Container; na Macu aktualizujte Docker Desktop.
+Pak zkontrolujte, že `docker compose version` vypíše vyšší číslo, a znovu spusťte `docker compose up -d`.
 
 **Log hlásí „No Owner yet“, přestože jste nastavení už dokončili.**
 Log uchovává i zprávy z dřívějších spuštění; dívejte se jen na nejnovější řádky:
