@@ -10,8 +10,8 @@
 # COMPOSE_PROFILES=s3, postgres or postgres,s3 in `.env` adds an S3 bucket or PostgreSQL on this
 # machine (docs/setup-backends.md). Set it there: `--profile` on the command line replaces it.
 #
-# Tailscale: compose.tailscale.yml adds what Caddy needs for a *.ts.net name; `.env.example` shows
-# the COMPOSE_FILE line that turns it on.
+# Tailscale: compose.tailscale.yml adds a Tailscale node that gives Caddy a *.ts.net name and its
+# certificate; `.env.example` shows the COMPOSE_FILE line that turns it on.
 #
 # Building the image yourself: see compose.override.yml, which Compose merges in when present
 # and COMPOSE_FILE is unset.
