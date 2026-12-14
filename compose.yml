@@ -10,7 +10,11 @@
 # COMPOSE_PROFILES=s3, postgres or postgres,s3 in `.env` adds an S3 bucket or PostgreSQL on this
 # machine (docs/setup-backends.md). Set it there: `--profile` on the command line replaces it.
 #
-# Building the image yourself: see compose.override.yml, which Compose merges in when present.
+# Tailscale: compose.tailscale.yml adds what Caddy needs for a *.ts.net name; `.env.example` shows
+# the COMPOSE_FILE line that turns it on.
+#
+# Building the image yourself: see compose.override.yml, which Compose merges in when present
+# and COMPOSE_FILE is unset.
 
 # Fixed, so the stored data keeps its name even if this folder is renamed or moved.
 name: yournotes
@@ -74,9 +78,6 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
       - caddy-config:/config
-      # Tailscale mode: let Caddy fetch the tailnet certificate from the host's tailscaled.
-      # Uncomment, set YOURNOTES_HOST to the machine's *.ts.net name and YOURNOTES_TLS=auto.
-      # - /var/run/tailscale/tailscaled.sock:/var/run/tailscale/tailscaled.sock
 
   # The server alone on http://localhost:3000, for trying it out; never exposed with Caddy.
   yournotes-local:
