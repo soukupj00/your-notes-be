@@ -171,10 +171,12 @@ Proč chybí, poznáte podle toho, co je místo něj nahoře v Nastavení.
 
 - „Poznámky zůstávají v tomto zařízení“ s řádky „Zálohovat“ a „Synchronizovat s vlastním serverem“: aplikace nedostala od serveru odpověď.
   Zkontrolujte, že je v adresním řádku adresa vašeho serveru; kopie aplikace otevřená nebo nainstalovaná odjinud za sebou žádný server nemá.
-  Pak ve stejném prohlížeči otevřete svou adresu s `/api` na konci, například `https://192.168.1.50/api`.
-  Měla by se zobrazit stránka s textem, který začíná `{"_links"`.
+  Pak ve stejném prohlížeči otevřete anonymní okno a v něm svou adresu s `/api` na konci, například `https://192.168.1.50/api`.
+  Běžné okno se k tomuto ověření nehodí: jakmile si prohlížeč aplikaci uložil, odpovídá na tuto adresu sama aplikace a ukáže „nenalezeno“.
+  V anonymním okně by se měla zobrazit stránka s textem, který začíná `{"_links"`.
   Pokud se nenačte nebo ukáže varování, zařízení se k serveru nedostane nebo nedůvěřuje jeho certifikátu: viz první dvě položky výše.
-  Pokud se ten text zobrazí, běží v prohlížeči stará uložená kopie aplikace: smažte data, která si prohlížeč pro tuto adresu uložil, a otevřete ji znovu.
+  Při nastavení jen doma (3c) to platí i pro počítač, na kterém server běží, a znovu pro každé zařízení poté, co jste [začali od nuly](#zacnete-znovu-od-nuly).
+  Pokud se ten text zobrazí, je server v pořádku a v běžném okně běží stará uložená kopie aplikace: smažte data, která si prohlížeč pro tuto adresu uložil, a otevřete ji znovu.
 - „Poznámky zůstávají v tomto zařízení“ jen s řádkem „Návod k nastavení“: server ještě nemá vlastníka.
   Vytvořte ho odkazem z `docker compose logs --tail 40 yournotes`, jako v [části 4 návodu](setup.md#4-spusteni).
 

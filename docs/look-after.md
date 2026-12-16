@@ -171,10 +171,12 @@ What the top of Settings shows instead tells you why it is missing.
 
 - "Notes stay on this Device" with "Back up" and "Sync with your own server": the app got no answer from a server.
   Check that the address bar shows your server's address; a copy of the app opened or installed from anywhere else has no server behind it.
-  Then open your address followed by `/api`, for example `https://192.168.1.50/api`, in the same browser.
-  It should show a page of text that starts with `{"_links"`.
+  Then open a private (incognito) window in the same browser and open your address followed by `/api` there, for example `https://192.168.1.50/api`.
+  A normal window is no use for this check: once the browser has saved the app, the app answers that address itself and shows "not found".
+  The private window should show a page of text that starts with `{"_links"`.
   If it does not load or shows a warning, the Device cannot reach the server or does not trust its certificate: see the first two entries above.
-  If it does show that text, the browser is running an old saved copy of the app: delete the data the browser keeps for the address and open it again.
+  With the at-home way (3c) that includes the machine the server runs on, and every Device again after [starting from scratch](#start-again-from-scratch).
+  If it does show that text, the server is fine and the normal window is running an old saved copy of the app: delete the data the browser keeps for the address and open it again.
 - "Notes stay on this Device" with only "Setup guide": the server has no Owner yet.
   Create one with the link from `docker compose logs --tail 40 yournotes`, as in [section 4 of the guide](setup.md#4-start-it).
 

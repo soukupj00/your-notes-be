@@ -6,6 +6,7 @@ Skip it with Tailscale or your own domain.
 A certificate is the server's proof of who it is, and the browser checks it before it calls an address secure.
 With the at-home way, the server makes its own certificate, which no browser knows yet.
 So every Device has to be told once to trust it, before you open YourNotes on it.
+That includes the machine the server runs on, if you open YourNotes in a browser there: the certificate is made inside the server's sealed box, and the machine's browsers do not know it either.
 Otherwise the browser warns that the connection is not private, and the app cannot work offline.
 
 ## Copy the certificate

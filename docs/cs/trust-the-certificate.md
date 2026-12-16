@@ -6,6 +6,7 @@ Pokud používáte Tailscale nebo vlastní doménu, přeskočte ji.
 Certifikát je doklad serveru o tom, kdo je, a prohlížeč ho zkontroluje dřív, než adresu označí za zabezpečenou.
 Při nastavení jen doma si server vytvoří vlastní certifikát, který zatím žádný prohlížeč nezná.
 Každému zařízení je proto potřeba jednou říct, že mu má důvěřovat, ještě než na něm YourNotes otevřete.
+Platí to i pro počítač, na kterém server běží, pokud na něm YourNotes otevíráte v prohlížeči: certifikát vzniká uvnitř uzavřené krabičky serveru a prohlížeče na tom počítači ho také neznají.
 Jinak prohlížeč ukáže varování, že připojení není soukromé, a aplikace nebude fungovat offline.
 
 ## Zkopírujte certifikát
