@@ -37,6 +37,7 @@ sudo rm -r backups/2026-09-28
 ::: warning Nikdy nespouštějte `docker compose down -v`
 `-v` smaže svazky Dockeru a s nimi každou poznámku, účet a přílohu na serveru.
 Samotné `docker compose down` je bezpečné.
+Jediná chvíle, kdy je `-v` namístě, je, když chcete všechno zahodit: viz [Začněte znovu od nuly](#zacnete-znovu-od-nuly).
 :::
 
 ### Zálohování každou noc
@@ -120,6 +121,29 @@ Přihlaste se jím a pak si ho zapište.
 Zařízení, která už jsou přihlášená, zůstanou přihlášená.
 Člen domácnosti, který zapomněl heslo, požádá vlastníka; ten otevře Nastavení, klepne nahoře na svůj účet, v části „Členové“ klepne u jména tohoto člena na „Nastavit nové heslo“ a nové heslo mu sdělí.
 
+## Začněte znovu od nuly
+
+Tímto postupem smažete server, který jste jen zkoušeli, a nastavíte ho znovu.
+Smaže každou poznámku, účet a přílohu na serveru a nejde vrátit zpět; pokud na něm na něčem záleží, nejdřív [zálohujte](#zalohovani).
+
+Samotné `docker compose down` a po něm `docker compose up -d` server jen restartuje a všechno zachová.
+Nepomůže ani nová složka: data jsou uložená pod pevným názvem `yournotes`, ne ve složce.
+
+1. Ve složce `yournotes` zastavte server a smažte jeho data:
+
+   ```bash
+   docker compose down -v
+   ```
+
+2. S Tailscale odeberte starý `yournotes` na stránce Machines, <https://login.tailscale.com/admin/machines>: otevřete nabídku na konci jeho řádku, zvolte „Remove“ a potvrďte.
+   Přihlášení serveru k Tailscale se smazalo spolu s daty, takže by se další přihlášení jinak objevilo jako `yournotes-1`.
+3. Na každém zařízení, které starý server otevřelo, smažte, co si prohlížeč pro jeho adresu uložil, aby se stará kopie aplikace a její poznámky nevrátily.
+   V Chromu klikněte na ikonu vlevo od adresy, zvolte „Nastavení webu“ a pak „Smazat data“.
+   Pokud jste si YourNotes nainstalovali jako aplikaci, odeberte i ji.
+4. Spusťte server znovu podle [části 4 návodu](setup.md#4-spusteni), od `docker compose up -d`; složka i její `.env` mohou zůstat, jak jsou.
+5. Při nastavení jen doma (3c) znovu [nastavte důvěru v certifikát](trust-the-certificate.md) na každém zařízení.
+   Server si vytvořil nový a ten starý už neodpovídá.
+
 ## Když něco nefunguje
 
 **Prohlížeč varuje, že připojení není soukromé.**
@@ -140,6 +164,19 @@ docker compose restart caddy
 
 Tailscale serveru sdílí síť s Caddy, takže když se Caddy restartuje sám, například po pádu, Tailscale o něj přijde, dokud tento příkaz nerestartuje oba.
 Pokud to nepomůže, zkontrolujte, že je `yournotes` na stránce Machines, <https://login.tailscale.com/admin/machines>; pokud tam chybí nebo mu vypršel klíč, podívejte se na položku o tom níže.
+
+**V Nastavení chybí tlačítko „Přihlásit se“.**
+Tlačítko se objeví, jen když se aplikace spojila se serverem, který už má vlastníka.
+Proč chybí, poznáte podle toho, co je místo něj nahoře v Nastavení.
+
+- „Poznámky zůstávají v tomto zařízení“ s řádky „Zálohovat“ a „Synchronizovat s vlastním serverem“: aplikace nedostala od serveru odpověď.
+  Zkontrolujte, že je v adresním řádku adresa vašeho serveru; kopie aplikace otevřená nebo nainstalovaná odjinud za sebou žádný server nemá.
+  Pak ve stejném prohlížeči otevřete svou adresu s `/api` na konci, například `https://192.168.1.50/api`.
+  Měla by se zobrazit stránka s textem, který začíná `{"_links"`.
+  Pokud se nenačte nebo ukáže varování, zařízení se k serveru nedostane nebo nedůvěřuje jeho certifikátu: viz první dvě položky výše.
+  Pokud se ten text zobrazí, běží v prohlížeči stará uložená kopie aplikace: smažte data, která si prohlížeč pro tuto adresu uložil, a otevřete ji znovu.
+- „Poznámky zůstávají v tomto zařízení“ jen s řádkem „Návod k nastavení“: server ještě nemá vlastníka.
+  Vytvořte ho odkazem z `docker compose logs --tail 40 yournotes`, jako v [části 4 návodu](setup.md#4-spusteni).
 
 **Stránka hlásí „Platnost tohoto odkazu vypršela, nebo už byl použit“.**
 Každý odkaz funguje jen jednou.

@@ -72,7 +72,7 @@ Příkazy píšete do jeho terminálu, tedy okna pro zadávání příkazů, a t
    docker compose logs --tail 40 yournotes
    ```
 
-   Blízko konce uvidíte „No Owner yet“, odkaz s adresou vašeho serveru a QR kód.
+   Hledejte řádek „No Owner yet“: pod ním je odkaz s adresou vašeho serveru a QR kód.
    Pokud tam odkaz ještě není, počkejte pár sekund a spusťte příkaz znovu.
 
    ::: warning S odkazem zacházejte jako s klíčem

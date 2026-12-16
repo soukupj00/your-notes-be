@@ -72,7 +72,7 @@ You type the commands in its terminal, the window where you type commands, on th
    docker compose logs --tail 40 yournotes
    ```
 
-   Near the end you see "No Owner yet", a link with your server's address, and a QR code.
+   Look for the line "No Owner yet": under it are a link with your server's address and a QR code.
    If there is no link yet, wait a few seconds and run it again.
 
    ::: warning Treat the link as a key
