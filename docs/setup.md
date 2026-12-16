@@ -29,6 +29,7 @@ You need:
 - Ports 80 and 443 free on that machine, unless you choose Tailscale in section 3.
   These are the two doors a secure web address uses.
   Some NAS systems use them for their own admin page; on such a NAS, choose Tailscale.
+  To check, run `ss -ltn | grep -E ':(80|443) '`: if it prints nothing, both are free.
 - Docker on that machine.
   Docker runs the server in a sealed box, so nothing else on the machine is touched.
 - 20 to 30 minutes.
@@ -46,7 +47,8 @@ getconf LONG_BIT
 It should print `64`.
 If it prints `32`, install a 64-bit system first.
 
-Install Docker with Docker's own script, then let your account use it without `sudo`:
+If Docker is already on the machine, skip the next three commands and go straight to the check below them.
+Otherwise, install Docker with Docker's own script, then let your account use it without `sudo`:
 
 ```bash
 curl -fsSL https://get.docker.com -o get-docker.sh
@@ -152,7 +154,7 @@ The server makes its own certificate, and each Device has to be told to trust it
 
    It prints one or more addresses separated by spaces, for example `192.168.1.50 172.17.0.1`.
    Use the one that starts with `192.168.` or `10.`.
-   Ignore any that start with `172.` (Docker's own) or `100.` (Tailscale's).
+   Ignore any that start with `172.` (Docker's own) or `100.` (Tailscale's), and the long ones with colons in them.
 2. In your router, reserve that address for the machine, so it never changes.
    Routers call this "DHCP reservation" or "static lease": the router then always gives the machine the same address.
    Your router's manual shows where to set it.
@@ -180,6 +182,13 @@ curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/v0.1.0/Cad
 curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/v0.1.0/.env.example
 ```
 
+::: warning Tried YourNotes on this machine before?
+One machine runs one YourNotes server.
+Its data is stored under the fixed name `yournotes`, whichever folder you start it from, so a new folder does not give you an empty server: it starts on the Notes and accounts of the earlier try, and no "No Owner yet" link appears.
+If `mkdir yournotes` says the folder exists, you are in that situation.
+To begin again with nothing, first follow [Start again from scratch](look-after.md#start-again-from-scratch).
+:::
+
 Make your own settings file from the example and open it in a text editor:
 
 ```bash
@@ -198,8 +207,16 @@ Start YourNotes:
 docker compose up -d
 ```
 
-The first start downloads the server and Caddy, the program in front of it that looks after the secure address.
+The first start downloads the server and Caddy, the program in front of it that looks after the secure address, and with Tailscale also Tailscale itself.
 That takes a minute or two.
+When it has finished, check that everything started:
+
+```bash
+docker compose ps
+```
+
+Every line should say "Up".
+If one is missing, or `docker compose up -d` ended with an error, the link in the next steps will not open: see [When something goes wrong](look-after.md#when-something-goes-wrong) first.
 
 With Tailscale, now sign the server in to Tailscale, once:
 
@@ -209,7 +226,7 @@ docker compose exec tailscale tailscale up --hostname=yournotes
 
 It prints "To authenticate, visit:" and a link.
 Open the link in a browser on any device, for example your laptop, and sign in with the same Tailscale account as on your phone.
-The command waits as long as it takes, and prints "Success." once you have signed in.
+The command waits as long as it takes, and prints "Success." once you have signed in; until then, the terminal accepts no other command.
 If you closed the terminal before that, run the command once more; it prints the link again.
 The server stays signed in from now on, also after restarts and upgrades.
 
@@ -217,7 +234,8 @@ Then open the Machines page of the admin console, <https://login.tailscale.com/a
 
 1. Check that it is called `yournotes`, the name from the sign-in command, and that its full name, shown when you click it, is the one in `YOURNOTES_HOST`.
    If it is called `yournotes-1`, an older machine called `yournotes` is still listed, for example from an earlier try.
-   Remove the old one: open the menu at the end of its row, choose "Remove" and confirm.
+   If that older machine is a server you still use, leave it: give the new server another name instead, as described at the end of [section 3a](#3a-tailscale-recommended).
+   Otherwise remove the old one: open the menu at the end of its row, choose "Remove" and confirm.
    Then open the menu of `yournotes-1`, choose "Edit machine name", untick "Auto-generate from OS hostname", type `yournotes` and save.
    Run `docker compose restart caddy`, so the server fetches the certificate for the new name right away.
 2. Open the menu at the end of the server's row and choose "Disable Key Expiry".
@@ -231,7 +249,8 @@ A few seconds after `docker compose up -d` has finished, show the server's newes
 docker compose logs --tail 40 yournotes
 ```
 
-Near the end you will see "No Owner yet", a link, and a large square QR code.
+Look for the line "No Owner yet": under it are a link and a large square QR code.
+If you do not see it, show more lines by changing `40` to `100`.
 The link looks like `https://yournotes.tail1234.ts.net/pair#…` with a long code at the end.
 Check that the address in it is the one you chose in section 3.
 If it says `localhost` or something else, `YOURNOTES_HOST` in `.env` is not set right: fix it and run `docker compose up -d` again.
@@ -244,7 +263,8 @@ Do not share it or post it anywhere, and use it yourself straight away.
 :::
 
 The link works once.
-Each restart makes a new one, and the old one stops working.
+Each restart makes a new one, and the old one stops working; so does each `docker compose up -d` after a change to `.env`.
+Always use the link from the newest start.
 To get a fresh link at any time before you have created the Owner, run these, waiting a few seconds before the second:
 
 ```bash
@@ -309,6 +329,10 @@ Do this for each phone, tablet or laptop you want to sync.
 The link works once and for ten minutes.
 A link from "Add a Device" never asks for a username or a password.
 If the page asks you to create an account, the link has run out or was used: stop, and tap "Add a Device" again for a new one.
+
+A Device can also sign in without a link.
+Open the server's address in its browser, open Settings with the gear icon, and tap "Sign in" at the top; then type your username and password.
+Use this when no signed-in Device is at hand, or when you want YourNotes in a second browser on the same computer.
 
 To check that sync works, write a Note on one Device and wait a few seconds: it appears on the other.
 

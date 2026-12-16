@@ -29,6 +29,7 @@ Budete potřebovat:
 - Volné porty 80 a 443 na tomto počítači, pokud v části 3 nezvolíte Tailscale.
   Jsou to dvě brány, kterými k počítači vede zabezpečená webová adresa.
   Některé NAS je používají pro vlastní stránku správy; na takovém NAS zvolte Tailscale.
+  Ověříte to příkazem `ss -ltn | grep -E ':(80|443) '`: pokud nevypíše nic, jsou oba volné.
 - Na tomto počítači Docker.
   Docker spouští server v uzavřené krabičce, takže se nic jiného v počítači nezmění.
 - 20 až 30 minut.
@@ -46,7 +47,8 @@ getconf LONG_BIT
 Měl by vypsat `64`.
 Pokud vypíše `32`, nainstalujte nejdřív 64bitový systém.
 
-Nainstalujte Docker skriptem přímo od Dockeru a pak svému účtu povolte používat ho bez `sudo`:
+Pokud už Docker na počítači je, následující tři příkazy přeskočte a přejděte rovnou k ověření pod nimi.
+Jinak nainstalujte Docker skriptem přímo od Dockeru a pak svému účtu povolte používat ho bez `sudo`:
 
 ```bash
 curl -fsSL https://get.docker.com -o get-docker.sh
@@ -152,7 +154,7 @@ Server si vytvoří vlastní certifikát a každému zařízení je potřeba jed
 
    Vypíše jednu nebo více adres oddělených mezerami, například `192.168.1.50 172.17.0.1`.
    Použijte tu, která začíná `192.168.` nebo `10.`.
-   Adresy začínající `172.` (patří Dockeru) nebo `100.` (patří Tailscale) si nevšímejte.
+   Adresy začínající `172.` (patří Dockeru) nebo `100.` (patří Tailscale) a dlouhé adresy s dvojtečkami si nevšímejte.
 2. V routeru tuto adresu počítači vyhraďte, aby se nikdy nezměnila.
    Routery tomu říkají „DHCP rezervace“ nebo „statické přidělení“ (static lease): router pak počítači přidělí vždy stejnou adresu.
    Kde se nastavuje, ukáže návod k routeru.
@@ -180,6 +182,13 @@ curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/v0.1.0/Cad
 curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/v0.1.0/.env.example
 ```
 
+::: warning Zkoušeli jste už YourNotes na tomto počítači?
+Na jednom počítači běží jeden server YourNotes.
+Jeho data jsou uložená pod pevným názvem `yournotes`, ať ho spustíte z kterékoli složky, takže nová složka neznamená prázdný server: spustí se s poznámkami a účty z dřívějšího pokusu a odkaz „No Owner yet“ se neobjeví.
+Pokud `mkdir yournotes` hlásí, že složka už existuje, je to váš případ.
+Chcete-li začít s prázdným serverem, projděte nejdřív [Začněte znovu od nuly](look-after.md#zacnete-znovu-od-nuly).
+:::
+
 Ze vzorového souboru si vytvořte vlastní soubor s nastavením a otevřete ho v textovém editoru:
 
 ```bash
@@ -198,8 +207,16 @@ Spusťte YourNotes:
 docker compose up -d
 ```
 
-První spuštění stáhne server a Caddy, program, který stojí před ním a stará se o zabezpečenou adresu.
+První spuštění stáhne server a Caddy, program, který stojí před ním a stará se o zabezpečenou adresu, a s Tailscale také samotný Tailscale.
 Trvá to minutu nebo dvě.
+Až skončí, ověřte, že se všechno spustilo:
+
+```bash
+docker compose ps
+```
+
+Na každém řádku by mělo být „Up“.
+Pokud některý chybí nebo `docker compose up -d` skončilo chybou, odkaz z dalších kroků se neotevře: podívejte se nejdřív do [Když něco nefunguje](look-after.md#kdyz-neco-nefunguje).
 
 S Tailscale teď server jednou přihlaste do Tailscale:
 
@@ -209,7 +226,7 @@ docker compose exec tailscale tailscale up --hostname=yournotes
 
 Příkaz vypíše „To authenticate, visit:“ a odkaz.
 Otevřete odkaz v prohlížeči na kterémkoli zařízení, například na notebooku, a přihlaste se stejným účtem Tailscale jako na telefonu.
-Příkaz čeká, jak dlouho je potřeba, a jakmile se přihlásíte, vypíše „Success.“.
+Příkaz čeká, jak dlouho je potřeba, a jakmile se přihlásíte, vypíše „Success.“; do té doby terminál žádný jiný příkaz nepřijme.
 Pokud jste terminál zavřeli dřív, spusťte příkaz ještě jednou; vypíše odkaz znovu.
 Od této chvíle zůstává server přihlášený i po restartech a aktualizacích.
 
@@ -217,7 +234,8 @@ Pak otevřete stránku Machines v administraci Tailscale, <https://login.tailsca
 
 1. Zkontrolujte, že se jmenuje `yournotes`, tedy jako v příkazu k přihlášení, a že jeho celé jméno, které uvidíte po kliknutí na něj, je to z `YOURNOTES_HOST`.
    Pokud se jmenuje `yournotes-1`, je tam pořád uvedený starší počítač jménem `yournotes`, například z dřívějšího pokusu.
-   Ten starý odeberte: otevřete nabídku na konci jeho řádku, zvolte „Remove“ a potvrďte.
+   Pokud je ten starší počítač server, který pořád používáte, nechte ho být: dejte novému serveru jiné jméno, jak popisuje konec [části 3a](#3a-tailscale-doporuceno).
+   Jinak ten starý odeberte: otevřete nabídku na konci jeho řádku, zvolte „Remove“ a potvrďte.
    Pak otevřete nabídku u `yournotes-1`, zvolte „Edit machine name“, zrušte zaškrtnutí „Auto-generate from OS hostname“, napište `yournotes` a uložte.
    Spusťte `docker compose restart caddy`, aby si server hned vyžádal certifikát pro nové jméno.
 2. Otevřete nabídku na konci řádku serveru a zvolte „Disable Key Expiry“.
@@ -231,7 +249,8 @@ Pár sekund po dokončení `docker compose up -d` si zobrazte nejnovější zpr�
 docker compose logs --tail 40 yournotes
 ```
 
-Blízko konce uvidíte „No Owner yet“, odkaz a velký čtvercový QR kód.
+Hledejte řádek „No Owner yet“: pod ním je odkaz a velký čtvercový QR kód.
+Pokud ho nevidíte, zobrazte víc řádků tak, že `40` změníte na `100`.
 Odkaz vypadá jako `https://yournotes.tail1234.ts.net/pair#…` s dlouhým kódem na konci.
 Zkontrolujte, že je v něm adresa, kterou jste zvolili v části 3.
 Pokud je v něm `localhost` nebo něco jiného, není v `.env` správně nastavené `YOURNOTES_HOST`: opravte ho a znovu spusťte `docker compose up -d`.
@@ -244,7 +263,8 @@ Nikomu ho neposílejte, nikde ho nezveřejňujte a hned ho sami použijte.
 :::
 
 Odkaz funguje jen jednou.
-Každý restart vytvoří nový a starý přestane fungovat.
+Každý restart vytvoří nový a starý přestane fungovat; stejně tak každé `docker compose up -d` po změně `.env`.
+Vždy použijte odkaz z nejnovějšího spuštění.
 Dokud nevytvoříte vlastníka, nový odkaz kdykoli získáte těmito příkazy; před druhým z nich počkejte pár sekund:
 
 ```bash
@@ -309,6 +329,10 @@ Tento postup zopakujte pro každý telefon, tablet nebo notebook, který chcete 
 Odkaz lze použít jen jednou a platí deset minut.
 Odkaz z „Přidat zařízení“ se nikdy neptá na uživatelské jméno ani heslo.
 Pokud vás stránka vyzve k vytvoření účtu, odkaz vypršel nebo už byl použit: skončete a klepnutím na „Přidat zařízení“ si vyžádejte nový.
+
+Zařízení se může přihlásit i bez odkazu.
+Otevřete v jeho prohlížeči adresu serveru, otevřete Nastavení ikonou ozubeného kola a nahoře klepněte na „Přihlásit se“; pak zadejte uživatelské jméno a heslo.
+Hodí se to, když nemáte po ruce žádné přihlášené zařízení, nebo když chcete YourNotes v druhém prohlížeči na stejném počítači.
 
 Jestli synchronizace funguje, ověříte tak, že na jednom zařízení napíšete poznámku a pár sekund počkáte: objeví se na druhém.
 

@@ -37,6 +37,7 @@ sudo rm -r backups/2026-09-28
 ::: warning Never run `docker compose down -v`
 The `-v` deletes the Docker volumes, and with them every Note, account and Attachment on the server.
 Plain `docker compose down` is safe.
+The one time `-v` is right is when you mean to throw everything away: see [Start again from scratch](#start-again-from-scratch).
 :::
 
 ### Back up every night
@@ -120,6 +121,29 @@ Sign in with it, then write it down.
 Devices that are already signed in stay signed in.
 A household member who forgot their password asks the Owner, who opens Settings, taps their account at the top and, under "Members", taps "Set a new password" next to that member's name, then tells them the new one.
 
+## Start again from scratch
+
+Use this to wipe a server you only tried out and set it up anew.
+It deletes every Note, account and Attachment on the server, and it cannot be undone; [back up](#back-up) first if anything on it matters.
+
+Plain `docker compose down` followed by `docker compose up -d` only restarts the server and keeps everything.
+A new folder does not help either: the data is stored under the fixed name `yournotes`, not in the folder.
+
+1. In the `yournotes` folder, stop the server and delete its data:
+
+   ```bash
+   docker compose down -v
+   ```
+
+2. With Tailscale, remove the old `yournotes` on the Machines page, <https://login.tailscale.com/admin/machines>: open the menu at the end of its row, choose "Remove" and confirm.
+   The server's Tailscale login was deleted with the data, so the next sign-in would otherwise be listed as `yournotes-1`.
+3. On every Device that opened the old server, delete what the browser kept for its address, so the old copy of the app and its Notes do not come back.
+   In Chrome, click the icon at the left of the address, choose "Site settings" and then "Delete data".
+   If you installed YourNotes as an app, remove the app too.
+4. Start the server again from [section 4 of the guide](setup.md#4-start-it), at `docker compose up -d`; the folder and its `.env` can stay as they are.
+5. With the at-home way (3c), [trust the certificate](trust-the-certificate.md) again on every Device.
+   The server made a new one, and the old one no longer matches.
+
 ## When something goes wrong
 
 **The browser warns that the connection is not private.**
@@ -140,6 +164,19 @@ docker compose restart caddy
 
 The server's Tailscale shares Caddy's network, so when Caddy restarts on its own, for example after a crash, Tailscale loses it until this command restarts both.
 If that does not help, check that `yournotes` is on the Machines page, <https://login.tailscale.com/admin/machines>; if it is missing or its key has expired, see the entry about it below.
+
+**Settings shows no "Sign in" button.**
+The button appears only when the app has reached a server that already has an Owner.
+What the top of Settings shows instead tells you why it is missing.
+
+- "Notes stay on this Device" with "Back up" and "Sync with your own server": the app got no answer from a server.
+  Check that the address bar shows your server's address; a copy of the app opened or installed from anywhere else has no server behind it.
+  Then open your address followed by `/api`, for example `https://192.168.1.50/api`, in the same browser.
+  It should show a page of text that starts with `{"_links"`.
+  If it does not load or shows a warning, the Device cannot reach the server or does not trust its certificate: see the first two entries above.
+  If it does show that text, the browser is running an old saved copy of the app: delete the data the browser keeps for the address and open it again.
+- "Notes stay on this Device" with only "Setup guide": the server has no Owner yet.
+  Create one with the link from `docker compose logs --tail 40 yournotes`, as in [section 4 of the guide](setup.md#4-start-it).
 
 **The page says "This link has expired or was already used".**
 Every link works once.
