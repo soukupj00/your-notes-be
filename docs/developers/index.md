@@ -41,7 +41,8 @@ Phones only run the app over `https`; [Local setup](local-setup.md#try-it-on-you
 ## Release
 
 1. Tag the frontend `v0.x.y` first and wait for its image: a backend tag builds on the frontend image of the same tag ([ADR 0004](../adr/0004-the-backend-image-takes-the-pwa-from-the-frontend-image.md)).
-2. Bump `version` in `package.json`, set `YOURNOTES_VERSION` in `.env.example` to the new tag, and change the tag in the `curl` lines of [the setup guide](../setup.md#4-start-it) and [the quick start](../quick-start.md); merge to `main`.
+2. Bump `version` in `package.json`, set `YOURNOTES_VERSION` in `.env.example` to the new tag, and change the tag in the `curl` lines of [the setup guide](../setup.md#4-start-it), [the Mac guide](../setup-mac.md) and [the quick start](../quick-start.md), in English and Czech.
+   Run `pnpm openapi`, since the API description carries the version, and update the version the health test expects; merge to `main`.
 3. Tag that commit `v0.x.y` and push the tag; CI builds the image for amd64 and arm64, smoke-tests both and publishes them under that tag.
 
 Every push to `main` also publishes this site to GitHub Pages.

@@ -114,10 +114,10 @@ V Terminálu vytvořte pro YourNotes složku a stáhněte do ní jeho soubory:
 ```bash
 mkdir yournotes
 cd yournotes
-curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/v0.1.0/compose.yml
-curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/v0.1.0/compose.tailscale.yml
-curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/v0.1.0/Caddyfile
-curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/v0.1.0/.env.example
+curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/v0.1.1/compose.yml
+curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/v0.1.1/compose.tailscale.yml
+curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/v0.1.1/Caddyfile
+curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/v0.1.1/.env.example
 ```
 
 Ze vzorového souboru si vytvořte vlastní soubor s nastavením a otevřete ho v textovém editoru:

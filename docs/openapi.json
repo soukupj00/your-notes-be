@@ -5,7 +5,7 @@
   "info": {
     "description": "Sync for the YourNotes PWA. Errors are application/problem+json (RFC 9457).",
     "title": "YourNotes Self-hosted Server",
-    "version": "0.1.0"
+    "version": "0.1.1"
   },
   "openapi": "3.1.0",
   "paths": {

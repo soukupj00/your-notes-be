@@ -29,10 +29,10 @@ Příkazy píšete do jeho terminálu, tedy okna pro zadávání příkazů, a t
    ```bash
    mkdir yournotes
    cd yournotes
-   curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/v0.1.0/compose.yml
-   curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/v0.1.0/compose.tailscale.yml
-   curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/v0.1.0/Caddyfile
-   curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/v0.1.0/.env.example
+   curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/v0.1.1/compose.yml
+   curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/v0.1.1/compose.tailscale.yml
+   curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/v0.1.1/Caddyfile
+   curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/v0.1.1/.env.example
    cp .env.example .env
    nano .env
    ```
