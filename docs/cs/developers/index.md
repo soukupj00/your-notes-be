@@ -41,7 +41,8 @@ Telefony spouštějí aplikaci jen přes `https`; [Lokální nastavení](local-s
 ## Vydání
 
 1. Nejdřív otagujte frontend jako `v0.x.y` a počkejte na jeho image: backendový tag se sestavuje nad frontendovým image se stejným tagem ([ADR 0004](../adr/0004-the-backend-image-takes-the-pwa-from-the-frontend-image.md)).
-2. Zvyšte `version` v `package.json`, nastavte `YOURNOTES_VERSION` v `.env.example` na nový tag a změňte tag v řádcích s `curl` v [návodu k nastavení](../setup.md#4-spusteni) a v [rychlém startu](../quick-start.md); mergněte do `main`.
+2. Zvyšte `version` v `package.json`, nastavte `YOURNOTES_VERSION` v `.env.example` na nový tag a změňte tag v řádcích s `curl` v [návodu k nastavení](../setup.md#4-spusteni), v [návodu pro Mac](../setup-mac.md) a v [rychlém startu](../quick-start.md), anglicky i česky.
+   Spusťte `pnpm openapi`, protože popis API nese číslo verze, a upravte verzi, kterou čeká test `/health`; mergněte do `main`.
 3. Otagujte tento commit jako `v0.x.y` a pushněte tag; CI sestaví image pro amd64 a arm64, obě otestuje smoke testy a publikuje je pod tímto tagem.
 
 Každý push do `main` také publikuje tento web na GitHub Pages.

@@ -176,10 +176,10 @@ Make a folder for YourNotes and download its files into it:
 ```bash
 mkdir yournotes
 cd yournotes
-curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/v0.1.0/compose.yml
-curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/v0.1.0/compose.tailscale.yml
-curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/v0.1.0/Caddyfile
-curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/v0.1.0/.env.example
+curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/v0.1.1/compose.yml
+curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/v0.1.1/compose.tailscale.yml
+curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/v0.1.1/Caddyfile
+curl -fsSLO https://raw.githubusercontent.com/soukupj00/your-notes-be/v0.1.1/.env.example
 ```
 
 ::: warning Tried YourNotes on this machine before?
