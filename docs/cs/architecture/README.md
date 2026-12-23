@@ -1,7 +1,7 @@
 # Architektura
 
 Jak je server postavený, jedna krátká stránka na téma.
-Rozhodnutí a jejich důvody jsou v [`../adr/`](../adr/); plán je v [`PLAN.md`](https://github.com/soukupj00/your-notes-be/blob/main/PLAN.md).
+Rozhodnutí a jejich důvody jsou v [`../adr/`](../adr/); plán je v `PLAN.md`, pracovním dokumentu vedeném mimo repozitář.
 
 1. [Struktura](structure.md): strom zdrojových kódů a pravidla, která ho udržují jednoduchý.
 2. [Přidání Store](adding-a-store.md): nová databáze nebo úložiště blobů, od rozhraní po zapojení.

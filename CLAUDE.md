@@ -22,7 +22,7 @@ Fastify + SQLite or PostgreSQL (Drizzle) in one container behind Caddy; it serve
 ## Documentation map
 
 - [`CONTEXT.md`](./CONTEXT.md): server-only terms; product terms are canonical in the frontend repository's `CONTEXT.md`.
-- [`PLAN.md`](./PLAN.md): everything decided, and the slices B1 to B6.
+- `PLAN.md`: everything decided, and the slices B1 to B6; a working document kept on the developer's machine, not in the repository.
 - [`docs/adr/`](./docs/adr/): decisions made in this repo; frontend ADRs 0017, 0018, 0020 are taken as given.
 - `docs/openapi.json` is generated; never edit it by hand.
   The running server shows it at `/api/docs`.
