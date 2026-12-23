@@ -17,3 +17,6 @@ docs/public/openapi.json
 # Agent context, local only (as in the frontend)
 docs/superpowers/
 .superpowers/
+
+# Working document of the development, local only
+PLAN.md
